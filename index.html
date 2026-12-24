@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b2a2e">
+<meta name="theme-color" content="#0b0712">
 <title>استوديو الصوت</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
@@ -13,30 +13,82 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="top">
- <div>
-  <h1>استوديو الصوت</h1>
-  <p id="tagline">تمرّن على الراغ، سجّل بجودة استوديو، ونزّل أغنيتك. كل شي داخل جوالك.</p>
- </div>
- <button id="installBtn" class="pri" hidden>ثبّت التطبيق</button>
-</header>
-
 <main>
- <!-- ============ PRACTICE ============ -->
- <section class="tab" id="practice">
-  <div class="card">
-   <h2>الراغ والطبقة</h2>
-   <div class="two">
-    <label class="f">الراغ أو المقام<select class="scaleSel"></select></label>
-    <label class="f">سا (النغمة الأساسية)<select class="tonicSel"></select></label>
-   </div>
-   <div class="row mt">
-    <button class="tanBtn">▶ تانبورا</button>
-    <select class="octSel grow"><option value="0">طبقة منخفضة (رجالي)</option><option value="1">طبقة عالية</option></select>
-   </div>
-   <div class="sl mt"><span>صوت التانبورا</span><output class="tanVolOut"></output><input type="range" class="tanVol" min="-30" max="0" step="1" aria-label="صوت التانبورا"></div>
+ <!-- HOME -->
+ <section class="tab" id="home">
+  <div class="stage">
+   <canvas id="orb" aria-label="صورتك والموجة الصوتية حولها"></canvas>
+   <h1 id="hello"></h1>
+   <p class="mut" id="sub">سجّل أو شغّل أغنية، والموجة تتحرك مع الصوت.</p>
+   <div class="chips mid" id="vizChips" role="group" aria-label="شكل الموجة"></div>
+   <div class="row mid"><button id="lookBtn">غيّر الصورة والألوان</button><button id="installBtn" class="pri" hidden>ثبّت التطبيق</button></div>
   </div>
+  <div class="fig mini" id="miniWrap" hidden><canvas id="ladder2" aria-label="مؤشر صوتك على السلم أثناء التسجيل"></canvas></div>
+  <div class="quick">
+   <button data-act="song"><b>غنّ أغنية</b><span>ارفعها وشيل صوت المغني</span></button>
+   <a class="btn" href="#compose"><b>لحّن أغنيتك</b><span>دندن، والبرنامج يعزف</span></a>
+   <a class="btn" href="#practice"><b>تمرّن على السلم</b><span>شوف وين صوتك من النوتة</span></a>
+   <button data-act="proj"><b>مشاريعي</b><span id="projName">مشروع جديد</span></button>
+  </div>
+ </section>
 
+ <!-- STUDIO -->
+ <section class="tab" id="studio">
+  <header class="ph"><h1>الاستوديو</h1><button data-act="proj">مشاريعي</button></header>
+  <div class="row">
+   <button class="pri" data-act="song">أضف أغنية</button>
+   <label class="btn">أضف صوت<input type="file" id="addFile" accept="audio/*,video/*" multiple></label>
+   <label class="btn">أضف غناء مسجّل<input type="file" id="vocFile" accept="audio/*,video/*"></label>
+  </div>
+  <div id="tracks"></div>
+  <div class="empty" id="empty">
+   <h2>ما فيه مسارات للحين</h2>
+   <p>كل صوت تضيفه يطلع هنا في مسار لحاله: صوتك، والأغنية، والإيقاع. تتحكم في كل واحد بنفسك.</p>
+   <button id="demoBtn">جرّب بصوت تجريبي</button>
+  </div>
+  <div class="row mt" id="outRow" hidden><button class="pri grow" id="dl">نزّل الأغنية MP3</button></div>
+  <p class="mut" id="dlMsg"></p>
+ </section>
+
+ <!-- COMPOSE -->
+ <section class="tab" id="compose">
+  <header class="ph"><h1>لحّن</h1><div class="bpm"><label for="bpm">السرعة</label><input type="number" id="bpm" min="50" max="180" inputmode="numeric"><button id="tap">دق السرعة</button></div></header>
+  <div class="seg four" id="cSeg"><button data-c="hum" class="on">اللحن</button><button data-c="beat">الإيقاع</button><button data-c="mouth">كبّوس</button></div>
+  <div class="card" data-cp="hum">
+   <h2>دندن اللحن</h2>
+   <p class="mut">غنّ اللحن بـ «لا لا» أو «ممم»، والبرنامج يطلّع النوتات والمقام.</p>
+   <div class="row"><button class="pri" id="humBtn">ابدأ الدندنة</button><label class="btn">ارفع دندنة<input type="file" id="humFile" accept="audio/*,video/*"></label><button id="humFromVoc" hidden>خذها من آخر تسجيل</button></div>
+   <div id="humOut" hidden>
+    <div class="mut mt">أقرب المقامات والراغات لصوتك، اختر اللي يعجبك:</div>
+    <div class="chips" id="fits"></div>
+    <div class="two"><label class="f">المقام أو الراغ<select class="scaleSel"></select></label><label class="f">النغمة الأساسية<select class="tonicSel"></select></label></div>
+    <div class="fig roll"><canvas id="roll" aria-label="نوتات اللحن. اضغط على نوتة لتعديلها"></canvas></div>
+    <div class="row mt" id="noteEd"><button data-n="1">ارفع النوتة</button><button data-n="-1">نزّلها</button><button data-n="del">احذفها</button><button data-n="undo">تراجع</button></div>
+    <label class="chk"><input type="checkbox" id="quant">اضبط النوتات على السرعة</label>
+    <h3 class="mt">اختر الآلة، واضغط عليها تسمعها</h3>
+    <div class="chips" id="insts"></div>
+    <button class="pri wide" id="addMel">أضف اللحن للأغنية</button>
+   </div>
+  </div>
+  <div class="card" data-cp="beat" hidden>
+   <h2>الإيقاعات</h2>
+   <div class="seg three" id="gSeg"></div>
+   <div class="chips mt" id="beats"></div>
+   <div class="grid16" id="beatView" aria-hidden="true"></div>
+   <div class="row mt"><button id="beatPlay">اسمع الإيقاع</button><button class="pri" id="addBeat">أضف الإيقاع للأغنية</button></div>
+  </div>
+  <div class="card" data-cp="mouth" hidden>
+   <h2>كبّوس بفمك</h2>
+   <p class="mut">سجّل إيقاع أو صوت بفمك، والبرنامج يكرره لحاله. سجّل واحد فوق الثاني لين تكمل الأغنية. البس سماعة عشان ما يدخل الصوت القديم في الجديد.</p>
+   <label class="f">طول المقطع<select id="mBars"><option value="1">مازورة وحدة (٤ عدّات)</option><option value="2">مازورتين (٨ عدّات)</option><option value="4">٤ مازورات (١٦ عدّة)</option></select></label>
+   <div class="row mt"><button class="pri" id="mBtn">سجّل مقطع</button><button id="mDrum" hidden>حوّل آخر مقطع لطبول</button></div>
+   <div class="mut mt" id="mInfo"></div>
+  </div>
+ </section>
+
+ <!-- PRACTICE -->
+ <section class="tab" id="practice">
+  <header class="ph"><h1>تمرين</h1></header>
   <div class="card">
    <h2>السلم الحي <small>غنّ وشوف وين صوتك</small></h2>
    <div class="readout"><b id="liveNote">—</b><span id="liveCents">شغّل المايك وغنّ أي نوتة</span></div>
@@ -45,7 +97,13 @@
    <div class="mut mt">اضغط على أي نوتة تسمعها:</div>
    <div class="notes" id="notes"></div>
   </div>
-
+  <div class="card">
+   <h2>المقام والطبقة</h2>
+   <div class="two"><label class="f">الراغ أو المقام<select class="scaleSel"></select></label><label class="f">سا (النغمة الأساسية)<select class="tonicSel"></select></label></div>
+   <div class="row mt"><button class="tanBtn">▶ تانبورا</button><select class="octSel grow" aria-label="الطبقة"><option value="0">طبقة منخفضة (رجالي)</option><option value="1">طبقة عالية</option></select></div>
+   <div class="sl mt"><span>صوت التانبورا</span><output class="tanVolOut"></output><input type="range" class="tanVol" min="-30" max="0" step="1" aria-label="صوت التانبورا"></div>
+   <button id="addTan">أضف التانبورا للأغنية</button>
+  </div>
   <div class="card">
    <h2>تمارين</h2>
    <div class="three">
@@ -54,119 +112,89 @@
     <label class="f">الطريقة<select id="exMode"><option value="after">يعزف وأنا أعيد</option><option value="with">أغني معه</option></select></label>
    </div>
    <div class="row mt"><button class="pri" id="exBtn">ابدأ التمرين</button><span class="mut" id="exBest"></span></div>
-   <div class="exprog" id="exProg"></div>
-   <div class="score" id="exScore"></div>
+   <div class="exprog" id="exProg"></div><div class="score" id="exScore"></div>
    <p class="mut">«أغني معه» يحتاج سماعة، وإلا المايك يسمع صوت البرنامج بدال صوتك.</p>
   </div>
  </section>
 
- <!-- ============ STUDIO ============ -->
- <section class="tab" id="studio">
-  <div class="card">
-   <h2>اللحن <small>اختياري</small></h2>
-   <div class="row">
-    <label class="btn">ارفع أغنية أو لحن<input type="file" id="songFile" accept="audio/*,video/*"></label>
-    <button id="songPlay" hidden>اسمع اللحن</button>
-    <button id="songClear" hidden>شيل اللحن</button>
-   </div>
-   <div class="mut mt" id="songName">ملف أغنية (MP3، M4A، WAV) أو فيديو من جوالك. البرنامج يشيل صوت المغني ويخلّي الموسيقى.</div>
-   <div id="songCtl" hidden>
-    <div class="sl mt"><span>شيل صوت المغني الأصلي</span><output id="vrOut"></output><input type="range" id="vr" min="0" max="1" step="0.05" aria-label="شيل صوت المغني"></div>
-    <div class="mut" id="songKey"></div>
-   </div>
-  </div>
-
-  <div class="card">
-   <h2>التسجيل</h2>
-   <div class="devline" id="devLine"></div>
-   <div class="center">
-    <button class="rec" id="recBtn" aria-label="تسجيل"><span></span></button>
-    <div class="timer" id="timer">00:00</div>
-    <div class="countdown" id="countdown" hidden></div>
-   </div>
-   <div class="fig mini" id="miniWrap" hidden><canvas id="ladder2" aria-label="مؤشر صوتك أثناء التسجيل"></canvas></div>
-   <label class="chk"><input type="checkbox" id="countIn">عدّ ١، ٢، ٣، ٤ قبل ما يبدأ</label>
-   <label class="chk"><input type="checkbox" id="recTan">التانبورا شغّالة وأنا أسجّل</label>
-   <div class="row mt center-row">
-    <label class="btn">ارفع تسجيل جاهز<input type="file" id="upFile" accept="audio/*,video/*"></label>
-    <button id="demoBtn">جرّب صوت تجريبي</button>
-   </div>
-   <div class="status" id="status" role="status"></div>
-  </div>
-
-  <div class="card">
-   <h2>النتيجة <small id="srcName"></small></h2>
-   <div class="seg"><button id="abOrig">الأصلي</button><button id="abProc" class="on">بعد المعالجة</button></div>
-   <div class="bar"><button class="play" id="play" aria-label="تشغيل" disabled>▶</button><input type="range" id="seek" min="0" max="1000" value="0" aria-label="الموضع"><span id="time">0:00</span></div>
-   <div class="fig"><canvas id="graph" aria-label="منحنى النغمة قبل التصحيح وبعده"></canvas></div>
-   <div class="legend"><span><i style="background:#a9c6c3"></i>صوتك كما غنّيته</span><span><i style="background:#ff6a3d"></i>بعد التصحيح</span><span><i style="background:#5fd3c4"></i>نوتات الراغ</span></div>
-   <div class="info" id="info"></div>
-   <div class="row mt"><button class="pri" id="dl" disabled>تنزيل MP3</button><span class="mut" id="dlMsg"></span></div>
-  </div>
-
-  <div class="card">
-   <h2>الصوت</h2>
-   <div class="two">
-    <label class="f">الراغ أو المقام<select class="scaleSel"></select></label>
-    <label class="f">سا (النغمة الأساسية)<select class="tonicSel"></select></label>
-   </div>
-   <div class="chips mt" id="presets"></div>
-   <div class="mut" id="profLine"></div>
-   <div id="controls"></div>
-   <div class="ctl">
-    <header><h3>المزج</h3></header>
-    <div class="bd">
-     <div class="sl"><span>صوتك</span><output data-o="vocal"></output><input type="range" data-k="vocal" min="-18" max="9" step="1"></div>
-     <div class="sl"><span>اللحن</span><output data-o="music"></output><input type="range" data-k="music" min="-24" max="6" step="1"></div>
-     <div class="sl"><span>مزامنة يدوية (لو صوتك متأخر)</span><output data-o="sync"></output><input type="range" data-k="sync" min="-300" max="600" step="10"></div>
-     <label class="chk"><input type="checkbox" class="tanMix">أدخل التانبورا في الأغنية النهائية</label>
-    </div>
-   </div>
-   <button class="apply" id="apply" disabled>طبّق التعديلات</button>
-  </div>
- </section>
-
- <!-- ============ DEVICES ============ -->
+ <!-- DEVICES -->
  <section class="tab" id="devices">
-  <div class="card warnbox" id="hostNote" hidden>
-   <h2>المايك مقفول هنا</h2>
-   <p>هذي الصفحة مفتوحة داخل Claude، وهو ما يسمح بالمايك. افتح البرنامج من رابطك الخاص (GitHub Pages) عشان تسجّل مباشرة. لين ذاك الوقت، سجّل بتطبيق مسجّل الصوت في جوالك وارفع الملف من «استوديو».</p>
-  </div>
+  <header class="ph"><h1>الأجهزة</h1></header>
+  <div class="card warnbox" id="hostNote" hidden><h2>المايك مقفول هنا</h2><p>افتح البرنامج من رابطك في Chrome عشان يشتغل المايك.</p></div>
   <div class="card">
    <h2>المايك</h2>
+   <div class="devline" id="devLine"></div>
    <p class="mut" id="micHint">اسمح للبرنامج بالمايك عشان يشوف المايكات الموصّلة بجوالك.</p>
    <button class="pri" id="micAsk">اسمح بالمايك وافحص الأجهزة</button>
    <div class="miclist" id="micList"></div>
   </div>
   <div class="card">
    <h2>السماعة</h2>
-   <p id="outInfo" class="mut">شغّل أي صوت (التانبورا مثلاً) وأقول لك كم تأخير السماعة.</p>
-   <div class="warnbox" id="btWarn" hidden>
-    <b>سماعة بلوتوث</b>
-    <p>لو سجّلت بمايك سماعة البلوتوث، الجوال يحوّلها لوضع المكالمات والصوت يخرب. خلّ البلوتوث للسماع بس، والبرنامج يسجّل من مايك الجوال. أو استخدم سماعة سلكية، وهي الأفضل.</p>
-   </div>
+   <p id="outInfo" class="mut"></p>
+   <div class="warnbox" id="btWarn" hidden><b>سماعة بلوتوث</b><p>لو سجّلت بمايك سماعة البلوتوث، الجوال يحوّلها لوضع المكالمات والصوت يخرب. خلّ البلوتوث للسماع بس، والبرنامج يسجّل من مايك الجوال. السماعة السلكية هي الأفضل.</p></div>
   </div>
   <div class="card">
    <h2>اختبار التأخير</h2>
-   <p class="mut">البس السماعة اللي بتغني فيها. البرنامج يشغّل ٨ نقرات، وأنت صفّق مع كل نقرة. يحسب كم يتأخر جهازك ويعوّضه في كل تسجيل مع اللحن.</p>
+   <p class="mut">البس السماعة اللي بتغني فيها. البرنامج يشغّل ٨ نقرات، وأنت صفّق مع كل نقرة. يحسب كم يتأخر جهازك ويعوّضه في كل تسجيل.</p>
    <div class="row"><button class="pri" id="latBtn">ابدأ الاختبار</button><b id="latRes" class="big"></b></div>
    <div class="status" id="latInfo"></div>
   </div>
   <div class="card">
-   <h2>التعديل حسب الجهاز</h2>
-   <label class="chk"><input type="checkbox" id="autoProf">عدّل التنظيف لحاله حسب المايك</label>
-   <p class="mut">مايك الجوال: تنظيف أقوى للضجيج والصدى. سماعة سلكية: يشيل ضربات الهوا. مايك USB: معالجة أخف. البلوتوث: تنظيف أقوى.</p>
+   <h2>التسجيل</h2>
+   <label class="chk"><input type="checkbox" id="countIn">عدّ ١، ٢، ٣، ٤ قبل ما يبدأ</label>
+   <label class="chk"><input type="checkbox" id="showLad">أظهر السلم وأنا أسجّل</label>
+   <label class="chk"><input type="checkbox" id="autoFx">نظّف وصحّح صوتي لحاله بعد كل تسجيل</label>
+   <label class="chk"><input type="checkbox" id="autoProf">عدّل التنظيف حسب نوع المايك</label>
    <label class="f mt">التسجيلات اللي ترفعها مسجّلة بـ<select id="upType"><option value="phone">مايك الجوال</option><option value="wired">سماعة سلكية</option><option value="usb">مايك USB خارجي</option><option value="bt">سماعة بلوتوث</option></select></label>
   </div>
  </section>
 </main>
 
-<nav class="tabs" aria-label="الأقسام">
- <a href="#practice" data-tab="practice">تمرين</a>
- <a href="#studio" data-tab="studio">استوديو</a>
- <a href="#devices" data-tab="devices">الأجهزة</a>
-</nav>
-<div class="toast" id="toast" hidden></div>
-<script src="app.js"></script>
+<!-- TRANSPORT + TABS -->
+<footer class="dock">
+ <div class="status" id="status" role="status"></div>
+ <div class="bar">
+  <button class="play" id="play" aria-label="تشغيل">▶</button>
+  <button id="toStart" aria-label="ارجع للبداية">|◀</button>
+  <input type="range" id="seek" min="0" max="1000" value="0" aria-label="الموضع">
+  <span id="time">0:00</span>
+  <button class="rec" id="recBtn" aria-label="سجّل صوتك"><span></span></button>
+ </div>
+ <nav class="tabs" aria-label="الأقسام"><a href="#home" data-tab="home">الرئيسية</a><a href="#studio" data-tab="studio">الاستوديو</a><a href="#compose" data-tab="compose">لحّن</a><a href="#practice" data-tab="practice">تمرين</a><a href="#devices" data-tab="devices">الأجهزة</a></nav>
+</footer>
+<div class="countdown" id="countdown" hidden></div>
+
+<!-- SHEETS -->
+<dialog id="songSheet"><form method="dialog"><button class="x" aria-label="إغلاق">✕</button></form>
+ <h2>وش تسوي بالأغنية؟</h2><p class="mut" id="songFileName"></p>
+ <div class="opts">
+  <button data-s="two" class="pri"><b>شيل صوت المغني</b><span>يطلع مسارين: الموسيقى، وصوت المغني مكتوم</span></button>
+  <button data-s="four"><b>افصلها ٤ أجزاء</b><span>غناء، وطبول، وبيس، وباقي الآلات</span></button>
+  <button data-s="full"><b>خلّها زي ما هي</b><span>الأغنية كاملة في مسار واحد</span></button>
+  <button data-s="light"><b>تخفيف بسيط للمغني</b><span>بدون إنترنت وبدون تحميل، والنتيجة أضعف</span></button>
+ </div>
+ <h3 class="mt">جودة الفصل</h3>
+ <div class="seg" id="qSeg"><button data-q="fast">سريع</button><button data-q="high">عالية</button></div>
+ <p class="mut" id="qNote"></p>
+</dialog>
+<dialog id="fxSheet"><form method="dialog"><button class="x" aria-label="إغلاق">✕</button></form><div id="fxBody"></div></dialog>
+<dialog id="lookSheet"><form method="dialog"><button class="x" aria-label="إغلاق">✕</button></form>
+ <h2>الشكل</h2>
+ <div class="row"><label class="btn pri">اختر صورة<input type="file" id="photoFile" accept="image/*"></label><button id="photoReset">رجّع الصورة الأصلية</button></div>
+ <label class="f mt">الاسم اللي يطلع تحت الصورة<input type="text" id="uname" maxlength="24"></label>
+ <h3 class="mt">شكل الإطار</h3><div class="seg" id="shapeSeg"><button data-sh="square">مربع</button><button data-sh="circle">دائري</button></div>
+ <h3 class="mt">اللون</h3><div class="chips" id="palChips"></div>
+ <div class="sl mt"><span>قوة الحركة</span><output data-lo="amp"></output><input type="range" data-l="amp" min="0.2" max="2" step="0.1" aria-label="قوة الحركة"></div>
+ <div class="sl"><span>سرعة الدوران</span><output data-lo="spin"></output><input type="range" data-l="spin" min="0" max="2" step="0.1" aria-label="سرعة الدوران"></div>
+ <div class="sl"><span>حجم الصورة</span><output data-lo="size"></output><input type="range" data-l="size" min="0.6" max="1.2" step="0.05" aria-label="حجم الصورة"></div>
+</dialog>
+<dialog id="projSheet"><form method="dialog"><button class="x" aria-label="إغلاق">✕</button></form>
+ <h2>مشاريعي</h2><p class="mut">كل شي محفوظ داخل جوالك بس.</p>
+ <label class="f">اسم المشروع الحالي<input type="text" id="pName" maxlength="40"></label>
+ <div class="row mt"><button class="pri" id="pSave">احفظ المشروع</button><button id="pNew">مشروع جديد</button></div>
+ <div class="miclist" id="pList"></div>
+</dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+<script src="app.js"></script><script src="visual.js"></script><script src="studio.js"></script><script src="compose.js"></script><script src="boot.js"></script>
 </body>
 </html>

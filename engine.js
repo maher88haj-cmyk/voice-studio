@@ -263,16 +263,26 @@ function karaoke(L, R, amt) {
     aL.copyWithin(0, H); aR.copyWithin(0, H); aW.copyWithin(0, H); aL.fill(0, N - H); aR.fill(0, N - H); aW.fill(0, N - H);
     if (f % 300 === 0) say('أشيل صوت المغني… ' + Math.round(f / nf * 100) + '٪');
   }
+  return { L, R, key: bestKey(chroma) };
+}
+
+function bestKey(chroma) {
   const MAJ = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88], MIN = [6.33, 2.68, 3.52, 5.38, 2.6, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
   const cor = (p, t) => { let mx = 0, my = 0; for (let i = 0; i < 12; i++) { mx += chroma[(i + t) % 12]; my += p[i]; } mx /= 12; my /= 12; let sxy = 0, sx = 0, sy = 0; for (let i = 0; i < 12; i++) { const a = chroma[(i + t) % 12] - mx, b = p[i] - my; sxy += a * b; sx += a * a; sy += b * b; } return sxy / Math.sqrt(sx * sy + 1e-12); };
   let best = { r: -9 }; for (let t = 0; t < 12; t++) { const a = cor(MAJ, t), b = cor(MIN, t); if (a > best.r) best = { r: a, t, m: 'maj' }; if (b > best.r) best = { r: b, t, m: 'min' }; }
-  return { L, R, key: best };
+  return best;
 }
+importScripts('make.js');
 
 onmessage = e => {
   const d = e.data;
   try {
     if (d.job === 'karaoke') { const r = karaoke(d.L, d.R, d.amt); postMessage({ type: 'kdone', L: r.L, R: r.R, key: r.key, mono: !!r.mono }, [r.L.buffer, r.R.buffer]); return; }
+    if (d.job === 'key') { postMessage({ type: 'done', key: songKeyOf(d.x) }); return; }
+    if (d.job === 'melody') { say('أعزف اللحن…'); const y = melody(d.notes, d.inst); postMessage({ type: 'done', y }, [y.buffer]); return; }
+    if (d.job === 'beat') { const y = beat(d.steps, d.stepDur, d.reps || 1); postMessage({ type: 'done', y }, [y.buffer]); return; }
+    if (d.job === 'mouth') { const r = mouthDrums(d.x, d.step); postMessage({ type: 'done', steps: r.steps, hits: r.hits }); return; }
+    if (d.job === 'hum') { say('أسمع دندنتك وأطلّع النوتات…'); if (!d.tr) { let q = clean(d.x, .35, 0); d.tr = track(q); } postMessage({ type: 'done', tr: d.tr, fits: d.scales ? fitScales(d.tr.semis, d.scales) : null, notes: d.ivs ? toNotes(d.tr, d.ivs, d.tonic) : null }); return; }
     const o = d.o; let y = d.x; let mean = 0; for (let i = 0; i < y.length; i++) mean += y[i]; mean /= y.length || 1; for (let i = 0; i < y.length; i++) y[i] -= mean;
     const info = {};
     if (o.deplosive > 0) { say('أشيل ضربات الهوا…'); y = deplosive(y, o.deplosive, info); }

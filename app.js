@@ -1,5 +1,5 @@
 'use strict';
-{
+// Core: settings, audio context, devices, live pitch, practice, loudness and MP3.
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const SR = 44100;
@@ -21,12 +21,14 @@ const PRESETS = {
 const PROF = { phone: { denoise: .1, dereverb: .15 }, wired: { deplosive: .2, dereverb: .05 }, usb: { denoise: -.1, dereverb: -.1 }, bt: { denoise: .2, dereverb: .1 } };
 const TYPE = { phone: 'مايك الجوال', wired: 'سماعة سلكية', usb: 'مايك USB خارجي', bt: 'سماعة بلوتوث' };
 
+const VFX = FX.filter(f => f !== 'reverb');
 // ---------- settings ----------
-const S = { preset: 'hindi', on: {}, v: {}, speed: .1, orn: true, eqStyle: 'warm', size: 1.6, scale: 'chromatic', tonic: 'auto', oct: 0, tanVol: -12, tanMix: false, vocal: 0, music: -4, sync: 0, vr: .85, micId: '', latency: null, autoProf: true, upType: 'phone', countIn: true, recTan: false, best: {} };
-function setPreset(k) { const p = PRESETS[k][1]; S.preset = k; for (const f of FX) { S.on[f] = p[f] > 0; if (p[f] > 0) S.v[f] = p[f]; else if (S.v[f] == null) S.v[f] = PRESETS.natural[1][f] || .4; } S.speed = p.speed; S.orn = p.orn; S.eqStyle = p.eqStyle; S.size = p.size; }
-setPreset('hindi');
-try { const sv = JSON.parse(localStorage.getItem('vs-app') || 'null'); if (sv) Object.assign(S, sv, { on: Object.assign(S.on, sv.on), v: Object.assign(S.v, sv.v), best: Object.assign({}, sv.best) }); } catch (e) { /* storage blocked */ }
-for (const f of FX) { if (S.v[f] == null) S.v[f] = PRESETS.natural[1][f] || .4; if (S.on[f] == null) S.on[f] = true; }
+const S = { scale: 'chromatic', tonic: 'auto', oct: 0, tanVol: -12, micId: '', latency: null, autoProf: true, upType: 'phone', countIn: true, showLad: true, autoFx: true, best: {}, bpm: 90, q: 'fast', uname: 'مهيار', look: {}, voice: null };
+function fxOf(k) { const p = PRESETS[k][1], f = { preset: k, on: {}, v: {}, speed: p.speed, orn: p.orn, eqStyle: p.eqStyle }; for (const x of VFX) { f.on[x] = p[x] > 0; f.v[x] = p[x] || PRESETS.natural[1][x] || .4; } return f; }
+try { const sv = JSON.parse(localStorage.getItem('vs-app') || 'null'); if (sv) for (const k in S) if (sv[k] !== undefined) S[k] = sv[k]; } catch (e) { /* storage blocked */ }
+S.look = Object.assign({ style: 'rings', shape: 'square', pal: 'violet', amp: 1, spin: .6, size: 1 }, S.look);
+if (!S.voice || !S.voice.on) S.voice = fxOf('hindi');
+if (S.uname === 'ماهر') S.uname = 'مهيار'; // name changed by the owner
 if (!SC[S.scale]) S.scale = 'chromatic';
 const save = () => { try { localStorage.setItem('vs-app', JSON.stringify(S)); } catch (e) { /* ignore */ } };
 const pct = v => Math.round(v * 100) + '٪', dbf = v => (v > 0 ? '+' : '') + v + ' dB', msf = v => v + ' ms';
@@ -34,109 +36,60 @@ const fmt = s => (s < 0 ? '-' : '') + Math.floor(Math.abs(s) / 60) + ':' + Strin
 const dbl = d => 10 ** (d / 20);
 let toastT = null;
 function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3500); }
-function status(m, k = '', el = '#status') { const s = $(el); s.textContent = m; s.className = 'status ' + k; }
+function say(m, k = '', el = '#status') { const s = $(el); s.textContent = m; s.className = 'status ' + k; }
 
-// ---------- worker ----------
+// ---------- worker (one job at a time) ----------
 const worker = new Worker('engine.js');
-let job = null;
-worker.onmessage = e => { const d = e.data; if (d.type === 'p') { status(d.msg, 'busy'); return; } const j = job; job = null; if (!j) return; if (d.type === 'err') j.rej(new Error(d.msg)); else j.res(d); };
+let job = null, lane = Promise.resolve();
+worker.onmessage = e => { const d = e.data; if (d.type === 'p') { say(d.msg, 'busy'); return; } const j = job; job = null; if (!j) return; if (d.type === 'err') j.rej(new Error(d.msg)); else j.res(d); };
 worker.onerror = e => { const j = job; job = null; if (j) j.rej(new Error('صار خطأ في المعالجة: ' + (e.message || ''))); };
-const run = (msg, tr) => new Promise((res, rej) => { job = { res, rej }; worker.postMessage(msg, tr || []); });
+function run(msg, tr) { const p = lane.then(() => new Promise((res, rej) => { job = { res, rej }; worker.postMessage(msg, tr || []); })); lane = p.catch(() => {}); return p; }
 
-// ---------- build controls ----------
-const CTL = [
-  ['denoise', 'تنظيف الضجيج', 'يشيل صوت المكيف والغرفة والشارع'],
-  ['dereverb', 'إزالة صدى الغرفة', 'يخفّف الرجّة اللي تطلع في الغرف الفاضية'],
-  ['deplosive', 'ضربات الهوا', 'يشيل دقّة الهوا على المايك في حروف ب و پ'],
-  ['breath', 'إزالة التنفس', 'يخفض أصوات النفَس بين الجمل'],
-  ['deess', 'تخفيف الصفير', 'يهدّي حروف س و ش لا صارت حادة'],
-  ['pitch', 'تصحيح النشاز', 'يسحب النغمة لأقرب نوتة في الراغ اللي اخترته'],
-  ['eq', 'تصفية الصوت (EQ)', 'يوضّح الصوت ويشيل الدمدمة'],
-  ['comp', 'توازن الصوت', 'يقرّب الصوت العالي والواطي من بعض'],
-  ['reverb', 'صدى حلو', 'يعطي الصوت مساحة مثل القاعة']];
-const sl = (k, label, min, max, step) => `<div class="sl"><span>${label}</span><output data-o="${k}"></output><input type="range" data-k="${k}" min="${min}" max="${max}" step="${step}" aria-label="${label}"></div>`;
-$('#controls').innerHTML = CTL.map(([k, t, d]) => `<div class="ctl" id="c-${k}"><header><h3>${t}</h3><label class="sw"><input type="checkbox" data-k="on.${k}" aria-label="${t}"><i></i></label></header><p class="d">${d}</p><div class="bd">${sl('v.' + k, k === 'pitch' ? 'الشدة' : k === 'reverb' ? 'الكمية' : 'القوة', 0.05, 1, 0.05)}${
-  k === 'pitch' ? sl('speed', 'طبيعي ← روبوتي', 0, 1, 0.05) + `<label class="chk"><input type="checkbox" data-k="orn">حافظ على الميند والزخارف (لا تصحّح الانزلاقات)</label>` :
-  k === 'eq' ? `<select data-k="eqStyle" aria-label="نوع التصفية"><option value="natural">طبيعي</option><option value="warm">دافئ</option><option value="bright">لامع</option></select>` :
-  k === 'reverb' ? sl('size', 'حجم المكان', 0.4, 3.5, 0.1) : ''}</div></div>`).join('');
-$('#presets').innerHTML = Object.entries(PRESETS).map(([k, [t]]) => `<button data-p="${k}">${t}</button>`).join('');
 const scaleOpts = SCALES.map(([g, l]) => `<optgroup label="${g}">${l.map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</optgroup>`).join('');
 const tonicOpts = '<option value="auto">تلقائي</option>' + NOTE.map((n, i) => `<option value="${i}">${n}</option>`).join('');
 $$('.scaleSel').forEach(s => { s.innerHTML = scaleOpts; });
 $$('.tonicSel').forEach(s => { s.innerHTML = tonicOpts; });
-const FMT = { speed: pct, size: v => (+v).toFixed(1) + ' ث', vocal: dbf, music: dbf, sync: msf };
-const getK = k => k.split('.').reduce((o, p) => o[p], S);
-const setK = (k, v) => { const p = k.split('.'); let o = S; while (p.length > 1) o = o[p.shift()]; o[p[0]] = v; };
 function sync() {
-  $$('[data-k]').forEach(el => { const v = getK(el.dataset.k); if (el.type === 'checkbox') el.checked = !!v; else el.value = v; });
-  $$('[data-o]').forEach(el => { const k = el.dataset.o; el.textContent = (FMT[k] || pct)(getK(k)); });
-  for (const f of FX) $('#c-' + f).classList.toggle('off', !S.on[f]);
-  $$('[data-p]').forEach(b => b.classList.toggle('on', b.dataset.p === S.preset));
-  $$('.scaleSel').forEach(s => { s.value = S.scale; });
-  $$('.tonicSel').forEach(s => { s.value = String(S.tonic); });
-  $$('.octSel').forEach(s => { s.value = String(S.oct); });
-  $$('.tanVol').forEach(s => { s.value = S.tanVol; });
-  $$('.tanVolOut').forEach(s => { s.textContent = dbf(S.tanVol); });
-  $$('.tanMix').forEach(s => { s.checked = S.tanMix; });
-  $('#vr').value = S.vr; $('#vrOut').textContent = pct(S.vr);
-  $('#autoProf').checked = S.autoProf; $('#upType').value = S.upType; $('#countIn').checked = S.countIn; $('#recTan').checked = S.recTan;
-  buildNotes(); updateProfLine();
+  $$('.scaleSel').forEach(s => { s.value = S.scale; }); $$('.tonicSel').forEach(s => { s.value = String(S.tonic); }); $$('.octSel').forEach(s => { s.value = String(S.oct); });
+  $$('.tanVol').forEach(s => { s.value = S.tanVol; }); $$('.tanVolOut').forEach(s => { s.textContent = dbf(S.tanVol); });
+  for (const k of ['autoProf', 'countIn', 'showLad', 'autoFx']) $('#' + k).checked = S[k]; $('#upType').value = S.upType; $('#bpm').value = S.bpm; buildNotes();
 }
-document.addEventListener('input', e => {
-  const k = e.target.dataset && e.target.dataset.k; if (!k) return; const el = e.target;
-  setK(k, el.type === 'checkbox' ? el.checked : el.tagName === 'SELECT' ? el.value : +el.value);
-  if (!['vocal', 'music', 'sync'].includes(k)) S.preset = '';
-  sync(); save(); dirty();
-});
-$('#presets').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; setPreset(b.dataset.p); sync(); save(); dirty(); };
-$$('.scaleSel').forEach(s => s.addEventListener('change', () => { S.scale = s.value; save(); sync(); tanBuf = null; restartTan(); dirty(); }));
-$$('.tonicSel').forEach(s => s.addEventListener('change', () => { S.tonic = s.value === 'auto' ? 'auto' : +s.value; save(); sync(); tanBuf = null; restartTan(); dirty(); }));
-$$('.octSel').forEach(s => s.addEventListener('change', () => { S.oct = +s.value; save(); sync(); tanBuf = null; restartTan(); if (S.tanMix) dirty(); }));
-$$('.tanVol').forEach(s => s.addEventListener('input', () => { S.tanVol = +s.value; $$('.tanVolOut').forEach(o => { o.textContent = dbf(S.tanVol); }); if (tanGain) tanGain.gain.value = dbl(S.tanVol); save(); if (S.tanMix) dirty(); }));
-$$('.tanMix').forEach(s => s.addEventListener('change', () => { S.tanMix = s.checked; save(); sync(); dirty(); }));
-$('#autoProf').onchange = () => { S.autoProf = $('#autoProf').checked; save(); updateProfLine(); dirty(); };
-$('#upType').onchange = () => { S.upType = $('#upType').value; save(); if (vocalMeta && vocalMeta.uploaded) { vocalMeta.type = S.upType; updateProfLine(); dirty(); } };
-$('#countIn').onchange = () => { S.countIn = $('#countIn').checked; save(); };
-$('#recTan').onchange = () => { S.recTan = $('#recTan').checked; save(); };
+const scaleHooks = [];
+function scaleChanged() { save(); sync(); tanBuf = null; restartTan(); showBest(); scaleHooks.forEach(f => f()); }
+$$('.scaleSel').forEach(s => s.addEventListener('change', () => { S.scale = s.value; scaleChanged(); }));
+$$('.tonicSel').forEach(s => s.addEventListener('change', () => { S.tonic = s.value === 'auto' ? 'auto' : +s.value; scaleChanged(); }));
+$$('.octSel').forEach(s => s.addEventListener('change', () => { S.oct = +s.value; scaleChanged(); }));
+$$('.tanVol').forEach(s => s.addEventListener('input', () => { S.tanVol = +s.value; $$('.tanVolOut').forEach(o => { o.textContent = dbf(S.tanVol); }); if (tanGain) tanGain.gain.value = dbl(S.tanVol); save(); }));
+for (const k of ['autoProf', 'countIn', 'showLad', 'autoFx']) $('#' + k).onchange = e => { S[k] = e.target.checked; save(); };
+$('#upType').onchange = e => { S.upType = e.target.value; save(); };
 
 // ---------- tabs ----------
-const TABS = ['practice', 'studio', 'devices'];
+const TABS = ['home', 'studio', 'compose', 'practice', 'devices'];
+let curTab = 'home';
 function showTab() {
-  const h = location.hash.slice(1), t = TABS.includes(h) ? h : 'studio';
+  const h = location.hash.slice(1), t = TABS.includes(h) ? h : 'home'; if (t !== curTab) scrollTo(0, 0); curTab = t;
   TABS.forEach(x => $('#' + x).classList.toggle('on', x === t));
-  $$('.tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === t));
-  if (t === 'devices') updateOut();
-  if (t === 'studio') requestAnimationFrame(drawGraph);
+  $$('.tabs a').forEach(a => { a.classList.toggle('on', a.dataset.tab === t); if (a.dataset.tab === t) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  if (t === 'devices') updateOut(); if (t === 'studio') drawWaves(); if (t === 'compose') drawRoll();
 }
 addEventListener('hashchange', showTab);
 
-// ---------- state ----------
-let vocal = null, vocalName = '', vocalMeta = null, song = null, songRaw = null, songKey = null, lastTonic = null, G = null, bufs = {}, busy = false;
-const apply = $('#apply');
-function dirty() { if (!vocal || busy) return; apply.disabled = false; apply.classList.add('dirty'); }
-function clean() { apply.classList.remove('dirty'); apply.disabled = !vocal; }
-apply.onclick = () => process();
-function micType() { return vocalMeta ? vocalMeta.type : 'phone'; }
-function opts() {
-  const o = {}, prof = S.autoProf ? PROF[micType()] || {} : {};
-  for (const f of FX) o[f] = S.on[f] ? Math.max(0, Math.min(1, S.v[f] + (prof[f] || 0))) : 0;
-  return Object.assign(o, { speed: S.speed, orn: S.orn, eqStyle: S.eqStyle, size: S.size, ivs: SC[S.scale].iv, tonic: S.tonic === 'auto' && song && songKey != null ? songKey : S.tonic });
-}
-function updateProfLine() {
-  const l = $('#profLine'); if (!l) return;
-  l.textContent = S.autoProf && vocalMeta ? `التنظيف معدّل لـ: ${TYPE[micType()]}` : '';
-}
-
 // ---------- audio ----------
-let actx = null;
-function ctx() { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); return actx; }
+let actx = null, bus = null, meter = null, songKey = null, lastTonic = null;
+function ctx() {
+  if (!actx) {
+    actx = new (window.AudioContext || window.webkitAudioContext)(); bus = actx.createGain(); const lim = actx.createDynamicsCompressor(); lim.threshold.value = -4; lim.knee.value = 3; lim.ratio.value = 16; lim.attack.value = .002; lim.release.value = .12;
+    meter = actx.createAnalyser(); meter.fftSize = 2048; meter.smoothingTimeConstant = .78; bus.connect(lim); lim.connect(meter); meter.connect(actx.destination);
+  }
+  if (actx.state === 'suspended') actx.resume(); return actx;
+}
 async function decode(file) { const ab = await file.arrayBuffer(); const c = new OfflineAudioContext(2, 1, SR); try { return await c.decodeAudioData(ab); } catch (e) { throw new Error('ما قدرت أقرأ الملف. جرّب ملف ثاني (MP3 أو M4A أو WAV أو MP4).'); } }
 const saTonic = () => S.tonic === 'auto' ? (songKey != null ? songKey : lastTonic == null ? 1 : lastTonic) : S.tonic;
 const saMidi = () => 48 + saTonic() + 12 * S.oct;
 function tone(m, when, dur, vol = 0.16) {
   const c = ctx(), f = 440 * 2 ** ((m - 69) / 12), g = c.createGain(), lp = c.createBiquadFilter(), o1 = c.createOscillator(), o2 = c.createOscillator(), g2 = c.createGain();
   lp.type = 'lowpass'; lp.frequency.value = Math.min(4000, f * 6); o1.type = 'sawtooth'; o2.type = 'square'; o1.frequency.value = f; o2.frequency.value = f * 1.003; g2.gain.value = 0.35;
-  o1.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(g); g.connect(c.destination);
+  o1.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(g); g.connect(bus);
   g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(vol, when + 0.04); g.gain.setValueAtTime(vol, when + Math.max(0.05, dur - 0.08)); g.gain.linearRampToValueAtTime(0, when + dur);
   o1.start(when); o2.start(when); o1.stop(when + dur + 0.02); o2.stop(when + dur + 0.02);
   return [o1, o2];
@@ -163,7 +116,7 @@ function makeTan() {
   const b = new AudioBuffer({ length: n, sampleRate: sr, numberOfChannels: 1 }); b.copyToChannel(out, 0); return b;
 }
 const getTan = () => tanBuf || (tanBuf = makeTan());
-function startTan() { const c = ctx(); stopTan(); tanGain = c.createGain(); tanGain.gain.value = dbl(S.tanVol); tanSrc = c.createBufferSource(); tanSrc.buffer = getTan(); tanSrc.loop = true; tanSrc.connect(tanGain); tanGain.connect(c.destination); tanSrc.start(); $$('.tanBtn').forEach(b => { b.textContent = '■ وقّف التانبورا'; }); setTimeout(updateOut, 400); }
+function startTan() { const c = ctx(); stopTan(); tanGain = c.createGain(); tanGain.gain.value = dbl(S.tanVol); tanSrc = c.createBufferSource(); tanSrc.buffer = getTan(); tanSrc.loop = true; tanSrc.connect(tanGain); tanGain.connect(bus); tanSrc.start(); $$('.tanBtn').forEach(b => { b.textContent = '■ وقّف التانبورا'; }); setTimeout(updateOut, 400); }
 function stopTan() { if (tanSrc) { try { tanSrc.stop(); } catch (e) { /* already stopped */ } tanSrc = null; } $$('.tanBtn').forEach(b => { b.textContent = '▶ تانبورا'; }); }
 function restartTan() { if (tanSrc) startTan(); buildNotes(); }
 $$('.tanBtn').forEach(b => { b.onclick = () => tanSrc ? stopTan() : startTan(); });
@@ -232,7 +185,7 @@ function updateDevLine() {
   const a = document.createElement('a'); a.href = '#devices'; a.textContent = 'الأجهزة'; l.append(a);
 }
 function micMsg(e) {
-  if (inFrame) { $('#hostNote').hidden = false; return 'المايك مقفول داخل Claude. سجّل بمسجّل الجوال وارفع الملف، أو افتح البرنامج من رابطك الخاص.'; }
+  if (inFrame) { $('#hostNote').hidden = false; return 'المايك مقفول هنا. افتح البرنامج من رابطك في Chrome.'; }
   if (!window.isSecureContext) return 'المايك يحتاج رابط آمن يبدأ بـ https.';
   if (e && e.name === 'NotAllowedError') return 'رفضت إذن المايك. فعّله من القفل اللي جنب الرابط في المتصفح، وجرّب مرة ثانية.';
   if (e && e.name === 'NotFoundError') return 'ما لقيت مايك في الجهاز.';
@@ -286,23 +239,23 @@ function drawLadder(cv, compact) {
   g.clearRect(0, 0, W, H);
   const sa = saMidi(), lo = sa - (compact ? 3.5 : 5.5), hi = sa + (compact ? 12.5 : 13.5), Lm = 52, Rm = 34, Y = s => 10 + (hi - s) / (hi - lo) * (H - 20);
   const iv = SC[S.scale].iv;
-  if (EX.on && EX.target != null) { let t = EX.target; while (t > hi) t -= 12; while (t < lo) t += 12; g.fillStyle = 'rgba(255,106,61,.18)'; g.fillRect(Lm, Y(t + 0.5), W - Lm - 6, Y(t - 0.5) - Y(t + 0.5)); }
+  if (EX.on && EX.target != null) { let t = EX.target; while (t > hi) t -= 12; while (t < lo) t += 12; g.fillStyle = 'rgba(155,107,255,.18)'; g.fillRect(Lm, Y(t + 0.5), W - Lm - 6, Y(t - 0.5) - Y(t + 0.5)); }
   g.font = '14px "IBM Plex Sans Arabic",sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left';
   for (let o = -1; o <= 1; o++) for (const v of iv) {
     const s = sa + 12 * o + v; if (s < lo || s > hi) continue; const y = Y(s), isSa = v === 0;
-    g.strokeStyle = isSa ? 'rgba(95,211,196,.8)' : 'rgba(95,211,196,.25)'; g.lineWidth = isSa ? 1.5 : 1; g.beginPath(); g.moveTo(Lm, y); g.lineTo(W - 6, y); g.stroke();
-    g.fillStyle = isSa ? '#5fd3c4' : '#a9c6c3'; g.fillText(sarLabel(v, o), 8, y);
+    g.strokeStyle = isSa ? 'rgba(183,155,255,.8)' : 'rgba(183,155,255,.25)'; g.lineWidth = isSa ? 1.5 : 1; g.beginPath(); g.moveTo(Lm, y); g.lineTo(W - 6, y); g.stroke();
+    g.fillStyle = isSa ? '#b79bff' : '#b9b3c9'; if (isSa || iv.length <= 8 || (H - 20) / (hi - lo) > 15) g.fillText(sarLabel(v, o), 8, y);
   }
-  { const s = sa + 12, y = Y(s); if (s <= hi) { g.strokeStyle = 'rgba(95,211,196,.8)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(Lm, y); g.lineTo(W - 6, y); g.stroke(); g.fillStyle = '#5fd3c4'; g.fillText("Sa'", 8, y); } }
+  { const s = sa + 12, y = Y(s); if (s <= hi) { g.strokeStyle = 'rgba(183,155,255,.8)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(Lm, y); g.lineTo(W - 6, y); g.stroke(); g.fillStyle = '#b79bff'; g.fillText("Sa'", 8, y); } }
   const now = performance.now(), span = 4000, X = t => Lm + (1 - (now - t) / span) * (W - Lm - Rm);
   const fold = s => { while (s > hi + 0.5) s -= 12; while (s < lo - 0.5) s += 12; return s; };
-  g.strokeStyle = 'rgba(243,239,230,.55)'; g.lineWidth = 2; g.beginPath(); let pen = false, prev = null;
+  g.strokeStyle = 'rgba(220,216,232,.55)'; g.lineWidth = 2; g.beginPath(); let pen = false, prev = null;
   for (const p of live.hist) { if (p.s == null) { pen = false; continue; } const s = fold(p.s); if (pen && prev != null && Math.abs(s - prev) > 6) pen = false; const x = X(p.t), y = Y(s); if (pen) g.lineTo(x, y); else { g.moveTo(x, y); pen = true; } prev = s; }
   g.stroke();
   if (live.cur != null) {
-    const nd = nearestDeg(live.cur), a = Math.abs(nd.d), col = a <= 0.25 ? '#7be08a' : a <= 0.5 ? '#ffd27a' : '#ff6a3d', y = Y(fold(live.cur));
-    g.fillStyle = col; g.beginPath(); g.arc(W - Rm, y, 9, 0, 7); g.fill(); g.strokeStyle = '#0b2a2e'; g.lineWidth = 2; g.stroke();
-  } else if (!live.on) { g.fillStyle = '#a9c6c3'; g.textAlign = 'center'; g.direction = 'rtl'; g.fillText('شغّل المايك وغنّ', (W + Lm) / 2, H / 2); g.direction = 'ltr'; }
+    const nd = nearestDeg(live.cur), a = Math.abs(nd.d), col = a <= 0.25 ? '#7be08a' : a <= 0.5 ? '#ffd27a' : '#ff6b8a', y = Y(fold(live.cur));
+    g.fillStyle = col; g.beginPath(); g.arc(W - Rm, y, 9, 0, 7); g.fill(); g.strokeStyle = '#0b0712'; g.lineWidth = 2; g.stroke();
+  } else if (!live.on) { g.fillStyle = '#b9b3c9'; g.textAlign = 'center'; g.direction = 'rtl'; g.fillText('شغّل المايك وغنّ', (W + Lm) / 2, H / 2); g.direction = 'ltr'; }
 }
 function updateReadout() {
   if (!live.on) { $('#liveNote').textContent = '—'; return; }
@@ -326,7 +279,7 @@ function exSeq(type, ivs) {
 }
 const exKey = () => S.scale + ':' + $('#exType').value;
 function showBest() { const b = S.best[exKey()]; $('#exBest').textContent = b != null ? `أفضل نتيجة لك هنا: ${b}٪` : ''; }
-$('#exType').onchange = showBest; $$('.scaleSel').forEach(s => s.addEventListener('change', showBest));
+$('#exType').onchange = showBest;
 $('#exBtn').onclick = async () => {
   if (EX.on) { exStop(false); return; }
   try { await liveOn(); } catch (e) { $('#exScore').textContent = ''; $('#liveCents').textContent = micMsg(e); return; }
@@ -365,87 +318,17 @@ function exStop(done) {
   }
 }
 
-// ---------- song (backing) ----------
-let songSrc = null;
-async function karaoke() {
-  if (!songRaw) return; while (busy) await sleep(150); busy = true;
-  try {
-    const L = songRaw.getChannelData(0).slice(), R = (songRaw.numberOfChannels > 1 ? songRaw.getChannelData(1) : songRaw.getChannelData(0)).slice();
-    let r;
-    if (S.vr > 0) { status('أشيل صوت المغني…', 'busy'); r = await run({ job: 'karaoke', L, R, amt: S.vr }, [L.buffer, R.buffer]); } else r = { L, R };
-    song = new AudioBuffer({ length: r.L.length, sampleRate: SR, numberOfChannels: 2 }); song.copyToChannel(r.L, 0); song.copyToChannel(r.R, 1);
-    songKey = r.key && !r.mono ? r.key.t : null;
-    $('#songKey').textContent = r.mono ? 'الأغنية مونو (قناة وحدة)، فما ينفع نشيل صوت المغني منها. تقدر تغني عليها كذا.' : r.key ? `مفتاح الأغنية تقريباً: ${NOTE[r.key.t]} ${r.key.m === 'maj' ? 'ماجور' : 'مينور'}. ${S.tonic === 'auto' ? 'خلّيت «سا» عليه عشان التانبورا والتصحيح يركبون مع اللحن.' : ''}` : '';
-    tanBuf = null; restartTan();
-    status('اللحن جاهز. اضغط زر التسجيل وغنّ.', 'ok');
-  } catch (e) { status(e.message, 'err'); }
-  busy = false; if (vocal) dirty();
-}
-$('#songFile').onchange = async e => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return; stopSong(); status('أقرأ الأغنية…', 'busy');
-  try {
-    const b = await decode(f); if (b.duration > 480) throw new Error('الأغنية طويلة، الحد ٨ دقائق');
-    songRaw = b; $('#songName').textContent = '♪ ' + f.name; ['songPlay', 'songClear', 'songCtl'].forEach(i => { $('#' + i).hidden = false; });
-    await karaoke();
-  } catch (err) { status(err.message, 'err'); }
-};
-let vrT = null;
-$('#vr').oninput = () => { S.vr = +$('#vr').value; $('#vrOut').textContent = pct(S.vr); save(); clearTimeout(vrT); vrT = setTimeout(karaoke, 500); };
-function playSong(when) { const c = ctx(); stopSong(); songSrc = c.createBufferSource(); songSrc.buffer = song; const g = c.createGain(); g.gain.value = dbl(S.music); songSrc.connect(g); g.connect(c.destination); songSrc.start(when || 0); $('#songPlay').textContent = '■ وقّف اللحن'; const s = songSrc; s.onended = () => { if (songSrc === s) $('#songPlay').textContent = 'اسمع اللحن'; }; }
-function stopSong() { if (songSrc) { try { songSrc.stop(); } catch (e) { /* ignore */ } songSrc = null; } $('#songPlay').textContent = 'اسمع اللحن'; }
-$('#songPlay').onclick = () => songSrc ? stopSong() : song && playSong();
-$('#songClear').onclick = () => { stopSong(); song = songRaw = songKey = null; $('#songName').textContent = 'ما فيه لحن. بتغني على التانبورا أو بدون موسيقى.'; ['songPlay', 'songClear', 'songCtl'].forEach(i => { $('#' + i).hidden = true; }); tanBuf = null; dirty(); };
-
-// ---------- recording ----------
-let rec = null, recStream = null, tick = null, starting = false, recTanOn = false;
-$('#recBtn').onclick = async () => {
-  if (rec && rec.state === 'recording') { rec.stop(); return; }
-  if (busy || starting) return; starting = true;
-  const c = ctx(); stopPlay();
-  try { recStream = await getMic(); } catch (e) { status(micMsg(e), 'err'); starting = false; return; }
-  const mime = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg'].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m));
-  rec = new MediaRecorder(recStream, mime ? { mimeType: mime } : {}); const chunks = [];
-  const beat = 60 / 90, C = S.countIn ? 4 * beat : 0, withSong = !!song, nodes = [];
-  rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
-  rec.onstop = async () => {
-    clearInterval(tick); stopSong(); nodes.forEach(o => { try { o.stop(); } catch (e) { /* ignore */ } }); if (recTanOn) { stopTan(); recTanOn = false; }
-    liveOff(); recStream.getTracks().forEach(t => t.stop()); $('#recBtn').classList.remove('on'); $('#miniWrap').hidden = true; $('#countdown').hidden = true;
-    const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
-    try { await loadVocal(blob, 'تسجيلك', { type: curMic ? curMic.type : 'phone', trim: C * 1000 + (withSong ? latencyMs() : 0) }); } catch (e) { status(e.message, 'err'); }
-  };
-  rec.start(250); const t0 = c.currentTime;
-  if (S.countIn) for (let i = 0; i < 4; i++) nodes.push(click(t0 + 0.05 + i * beat, i === 0));
-  if (withSong) playSong(t0 + C);
-  if (S.recTan && !tanSrc) { startTan(); recTanOn = true; }
-  await liveOn(recStream); $('#miniWrap').hidden = false;
-  const startMs = performance.now() + C * 1000;
-  tick = setInterval(() => {
-    const s = (performance.now() - startMs) / 1000, cd = $('#countdown');
-    if (s < 0) { cd.hidden = false; cd.textContent = String(Math.min(4, Math.floor(-s / beat) + 1)); $('#timer').textContent = '00:00'; }
-    else { cd.hidden = true; $('#timer').textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(Math.floor(s % 60)).padStart(2, '0'); }
-  }, 100);
-  $('#recBtn').classList.add('on'); status('يسجّل… اضغط مرة ثانية للإيقاف'); starting = false;
-};
-$('#upFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) try { await loadVocal(f, f.name, { type: S.upType, trim: 0, uploaded: true }); } catch (err) { status(err.message, 'err'); } };
-async function loadVocal(file, name, meta) {
-  status('أقرأ التسجيل…', 'busy'); const b = await decode(file);
-  if (b.duration > 480) throw new Error('التسجيل طويل، الحد ٨ دقائق'); if (b.duration < 1.5) throw new Error('التسجيل قصير جداً');
-  const a = b.getChannelData(0), c = b.numberOfChannels > 1 ? b.getChannelData(1) : a, m = new Float32Array(a.length);
-  for (let i = 0; i < a.length; i++) m[i] = (a[i] + c[i]) / 2;
-  vocal = m; vocalName = name; vocalMeta = meta; updateProfLine(); await process();
-}
-
 // ---------- latency test ----------
 $('#latBtn').onclick = async () => {
   const c = ctx(); let st;
-  try { st = await getMic(); } catch (e) { status(micMsg(e), 'err', '#latInfo'); return; }
+  try { st = await getMic(); } catch (e) { say(micMsg(e), 'err', '#latInfo'); return; }
   const mime = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm'].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m));
   const r = new MediaRecorder(st, mime ? { mimeType: mime } : {}), chunks = [], N = 8, beat = 0.6;
   r.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
   $('#latBtn').disabled = true; $('#latRes').textContent = '';
   r.start(100); const tr = c.currentTime, t0 = tr + 0.6;
   for (let i = 0; i < N; i++) click(t0 + i * beat, i === 0);
-  status('صفّق مع كل نقرة…', 'busy', '#latInfo');
+  say('صفّق مع كل نقرة…', 'busy', '#latInfo');
   await sleep((0.6 + N * beat + 0.8) * 1000);
   await new Promise(res => { r.onstop = res; r.stop(); }); st.getTracks().forEach(t => t.stop());
   try {
@@ -457,13 +340,12 @@ $('#latBtn').onclick = async () => {
     for (let i = 1; i < N; i++) { const e = (t0 - tr) + i * beat, m = on.find(o => o > e - 0.1 && o < e + 0.5); if (m != null) d.push(m - e); }
     if (d.length < 4) throw new Error('ما سمعت التصفيق زين. صفّق أقوى وقريب من الجوال، وجرّب مرة ثانية.');
     d.sort((a, b) => a - b); const ms = Math.max(-100, Math.min(600, Math.round(d[Math.floor(d.length / 2)] * 1000)));
-    S.latency = ms; save(); $('#latRes').textContent = ms + ' ms'; status('انحفظ. كل تسجيل مع اللحن بيتعوّض فيه هالتأخير لحاله.', 'ok', '#latInfo'); updateDevLine();
-  } catch (e) { status(e.message, 'err', '#latInfo'); }
+    S.latency = ms; save(); $('#latRes').textContent = ms + ' ms'; say('انحفظ. كل تسجيل مع اللحن بيتعوّض فيه هالتأخير لحاله.', 'ok', '#latInfo'); updateDevLine();
+  } catch (e) { say(e.message, 'err', '#latInfo'); }
   $('#latBtn').disabled = false;
 };
 
 // ---------- demo singer ----------
-$('#demoBtn').onclick = () => { vocal = demo(); vocalName = 'صوت تجريبي'; vocalMeta = { type: 'phone', trim: 0 }; process(); };
 function demo() {
   const sa = 138.59, notes = [[0, .8, .25], [2, .7, -.35], [4, .9, .3], ['g', 4, 7, .55], [7, 1, -.2], [6, .6, .4], [4, 1, -.3], ['b', .45], [2, .7, .35], [0, 1.4, -.25]];
   const parts = []; let seed = 3; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647 - .5;
@@ -483,10 +365,10 @@ function demo() {
   return out;
 }
 
-// ---------- reverb IR, mixdown, loudness ----------
+// ---------- reverb, loudness ----------
 const irCache = {};
-function ir(size) {
-  const key = size.toFixed(1); if (irCache[key]) return irCache[key];
+function ir(size, SR = 44100) {
+  const key = size.toFixed(1) + '@' + SR; if (irCache[key]) return irCache[key];
   const n = Math.round(SR * Math.min(Math.max(size, .3), 4)), b = new AudioBuffer({ length: n + Math.round(SR * .03), sampleRate: SR, numberOfChannels: 2 });
   [16, 22].forEach((pd, ch) => {
     const d = new Float32Array(b.length), o = Math.round(SR * pd / 1000); let lp = 0, hpx = 0, hpy = 0, e = 0; const al = 1 - Math.exp(-2 * Math.PI * 3500 / SR), ah = Math.exp(-2 * Math.PI * 250 / SR);
@@ -494,17 +376,6 @@ function ir(size) {
     const s = 1 / Math.sqrt(e || 1); for (let i = 0; i < d.length; i++) d[i] *= s; b.copyToChannel(d, ch);
   });
   return irCache[key] = b;
-}
-async function mix(v, o, fx) {
-  const syncMs = S.sync + (vocalMeta ? vocalMeta.trim || 0 : 0), sync = Math.round(syncMs / 1000 * SR);
-  const vlen = v.length - Math.max(0, sync) + Math.max(0, -sync), len = Math.max(vlen, song ? song.length : 0, SR), c = new OfflineAudioContext(2, len, SR);
-  const vb = new AudioBuffer({ length: v.length, sampleRate: SR, numberOfChannels: 1 }); vb.copyToChannel(v, 0);
-  const vs = c.createBufferSource(); vs.buffer = vb; const vg = c.createGain(); vg.gain.value = dbl(S.vocal); vs.connect(vg); vg.connect(c.destination);
-  if (fx && o.reverb > 0) { const cv = c.createConvolver(); cv.normalize = false; cv.buffer = ir(o.size); const wg = c.createGain(); wg.gain.value = .8 * o.reverb; vg.connect(cv); cv.connect(wg); wg.connect(c.destination); }
-  if (sync > 0) vs.start(0, sync / SR); else vs.start(-sync / SR);
-  if (song) { const ms = c.createBufferSource(); ms.buffer = song; const mg = c.createGain(); mg.gain.value = dbl(S.music); ms.connect(mg); mg.connect(c.destination); ms.start(0); }
-  if (S.tanMix) { const ts = c.createBufferSource(); ts.buffer = getTan(); ts.loop = true; const tg = c.createGain(); tg.gain.value = dbl(S.tanVol); ts.connect(tg); tg.connect(c.destination); ts.start(0); }
-  return c.startRendering();
 }
 function biq(kind, f0, g, q) {
   const A = 10 ** (g / 40), w0 = 2 * Math.PI * f0 / SR, cw = Math.cos(w0), sw = Math.sin(w0), al = sw / (2 * q), sq = 2 * Math.sqrt(A) * al; let b, a;
@@ -543,97 +414,7 @@ function master(buf, target) {
   limiter(buf, 0.891); return lufs(buf);
 }
 
-// ---------- process ----------
-async function process() {
-  if (!vocal) return; while (busy) await sleep(150);
-  busy = true; apply.disabled = true; stopPlay(); const o = opts();
-  try {
-    const x = vocal.slice(), r = await run({ o, x }, [x.buffer]);
-    if (r.info.tonic != null && !song) lastTonic = r.info.tonic;
-    tanBuf = null; buildNotes();
-    status('أمزج وأضبط مستوى الصوت…', 'busy');
-    const proc = await mix(r.y, o, true), lp = master(proc, -14);
-    const orig = await mix(vocal, o, false); master(orig, -14);
-    bufs = { proc, orig }; mp3Cache = null; pos0 = 0;
-    G = r.semis ? { semis: r.semis, corr: r.corr, tonic: r.info.tonic, ivs: o.ivs } : null; drawGraph(); showInfo(r.info, o, lp);
-    $('#play').disabled = false; $('#dl').disabled = false; $('#srcName').textContent = vocalName; $('#time').textContent = '0:00 / ' + fmt(proc.duration); $('#seek').value = 0; status(''); clean();
-  } catch (e) { status(e.message, 'err'); apply.disabled = false; }
-  busy = false;
-}
-function showInfo(i, o, lp) {
-  const L = [];
-  if (i.plosives) L.push(`شلت ${i.plosives} ضربة هوا`);
-  if (i.br) L.push(`رصدت ${i.br} نفَس وخفضتها`);
-  if (i.tonic != null) L.push(`${SC[S.scale].t} على سا = ${NOTE[i.tonic]}${i.auto ? ' (تلقائي)' : ''}` + (o.pitch > 0 ? `، متوسط التصحيح ${i.cents} سنت` : ''));
-  if (i.glides) L.push(`تركت ${i.glides} انزلاقة وزخرفة بدون تصحيح`);
-  if (lp > -69) L.push(`مستوى الصوت ${Math.round(lp)} LUFS، مثل يوتيوب وسبوتيفاي`);
-  if (vocalMeta && vocalMeta.trim > 0) L.push(`عوّضت تأخير ${Math.round(vocalMeta.trim)} ms (العدّ وتأخير السماعة)`);
-  if (i.voiced != null && i.voiced < 15) L.push('ما قدرت أتتبع النغمة بوضوح. جرّب تسجيل أنظف وأعلى.');
-  $('#info').replaceChildren(...L.map(t => { const d = document.createElement('div'); d.textContent = t; return d; }));
-}
-
-// ---------- A/B player ----------
-let src = null, which = 'proc', pos0 = 0, t0 = 0, playing = false;
-const now = () => playing ? pos0 + actx.currentTime - t0 : pos0;
-function startAt(p) {
-  const c = ctx(); if (src) { src.onended = null; try { src.stop(); } catch (e) { /* ignore */ } }
-  const b = bufs[which]; p = Math.max(0, Math.min(p, b.duration - 0.01));
-  const s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0, p); src = s; t0 = c.currentTime; pos0 = p; playing = true; $('#play').textContent = '❚❚';
-  s.onended = () => { if (src === s) { playing = false; pos0 = 0; $('#play').textContent = '▶'; } };
-}
-function stopPlay() { if (src) { src.onended = null; try { src.stop(); } catch (e) { /* ignore */ } src = null; } if (playing) pos0 = now(); playing = false; $('#play').textContent = '▶'; }
-$('#play').onclick = () => { if (!bufs.proc) return; if (playing) stopPlay(); else { stopTan(); stopSong(); startAt(pos0); } };
-function ab(w) { which = w; $('#abOrig').classList.toggle('on', w === 'orig'); $('#abProc').classList.toggle('on', w === 'proc'); if (playing) startAt(now()); }
-$('#abOrig').onclick = () => ab('orig'); $('#abProc').onclick = () => ab('proc');
-$('#seek').oninput = e => { if (!bufs.proc) return; const p = e.target.value / 1000 * bufs.proc.duration; if (playing) startAt(p); else pos0 = p; };
-
-// ---------- pitch graph ----------
-const cv = $('#graph'); let base = null;
-function drawGraph() {
-  const W = cv.clientWidth, H = cv.clientHeight, dpr = window.devicePixelRatio || 1; if (!W || !H) return;
-  cv.width = W * dpr; cv.height = H * dpr; base = document.createElement('canvas'); base.width = cv.width; base.height = cv.height;
-  const g = base.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.font = '13px "IBM Plex Sans Arabic",sans-serif';
-  const msg = t => { g.fillStyle = '#a9c6c3'; g.textAlign = 'center'; g.direction = 'rtl'; g.fillText(t, W / 2, H / 2); paintGraph(); };
-  if (!G) return msg('سجّل أو ارفع تسجيل، ويطلع منحنى صوتك هنا');
-  const { semis, corr, tonic, ivs } = G, n = semis.length, vals = []; for (const v of semis) if (!isNaN(v)) vals.push(v);
-  if (vals.length < 5) return msg('ما لقيت نغمة واضحة في التسجيل');
-  vals.sort((a, b) => a - b); let lo = vals[Math.floor(vals.length * .02)] - 1.5, hi = vals[Math.floor(vals.length * .98)] + 1.5; if (hi - lo < 8) { const m = (hi + lo) / 2; lo = m - 4; hi = m + 4; }
-  const Lm = 44, Rm = 10, Tm = 10, Bm = 22, X = i => Lm + i / (n - 1) * (W - Lm - Rm), Y = s => Tm + (hi - s) / (hi - lo) * (H - Tm - Bm);
-  g.textBaseline = 'middle';
-  for (let o = Math.floor((lo - tonic) / 12) - 1; o <= Math.ceil((hi - tonic) / 12); o++) for (const iv of ivs) {
-    const s = tonic + 12 * o + iv; if (s < lo || s > hi) continue; const y = Y(s), isSa = iv === 0;
-    g.strokeStyle = isSa ? 'rgba(95,211,196,.75)' : 'rgba(95,211,196,.22)'; g.lineWidth = isSa ? 1.5 : 1; g.beginPath(); g.moveTo(Lm, y); g.lineTo(W - Rm, y); g.stroke();
-    if (ivs.length <= 8 || isSa) { g.fillStyle = isSa ? '#5fd3c4' : '#a9c6c3'; g.textAlign = 'left'; g.fillText(sarLabel(iv, 0), 6, y); }
-  }
-  const line = (arr, col, wd) => { g.strokeStyle = col; g.lineWidth = wd; g.lineJoin = 'round'; g.beginPath(); let pen = false; for (let i = 0; i < n; i++) { const v = arr(i); if (isNaN(v)) { pen = false; continue; } const x = X(i), y = Y(v); if (pen) g.lineTo(x, y); else { g.moveTo(x, y); pen = true; } } g.stroke(); };
-  line(i => semis[i], 'rgba(169,198,195,.8)', 1.5); if (corr) line(i => isNaN(semis[i]) ? NaN : semis[i] + corr[i], '#ff6a3d', 2.5);
-  const dur = n / 100, step = dur > 120 ? 30 : dur > 40 ? 10 : dur > 15 ? 5 : 2; g.fillStyle = '#a9c6c3'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-  for (let t = 0; t <= dur; t += step) g.fillText(fmt(t), Math.min(W - 20, Math.max(Lm + 10, X(t * 100))), H - 6);
-  paintGraph();
-}
-function paintGraph() {
-  const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); if (base) g.drawImage(base, 0, 0);
-  if (G && bufs.proc) { const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, x = (44 + now() / bufs.proc.duration * (W - 54)) * dpr; g.fillStyle = '#ffffff'; g.fillRect(Math.min(x, cv.width - 2 * dpr), 0, 2 * dpr, cv.height); }
-}
-const ro = new ResizeObserver(() => drawGraph()); ro.observe(cv);
-
-// ---------- main loop ----------
-function loop() {
-  if (live.on && actx) {
-    const s = livePitch(); live.recent.push(s); if (live.recent.length > 3) live.recent.shift();
-    const v = live.recent.filter(x => x != null).sort((a, b) => a - b); live.cur = v.length >= 2 ? v[Math.floor(v.length / 2)] : null;
-    const t = performance.now(); live.hist.push({ t, s: live.cur }); while (live.hist.length && t - live.hist[0].t > 4200) live.hist.shift();
-  }
-  exTick();
-  if ($('#practice').classList.contains('on')) { drawLadder($('#ladder'), false); updateReadout(); }
-  if (!$('#miniWrap').hidden) drawLadder($('#ladder2'), true);
-  if (bufs.proc && $('#studio').classList.contains('on')) { const d = bufs.proc.duration, p = now(); if (playing) { $('#seek').value = p / d * 1000; $('#time').textContent = fmt(p) + ' / ' + fmt(d); } paintGraph(); }
-  requestAnimationFrame(loop);
-}
-
-// ---------- MP3 download ----------
-let mp3Cache = null, downloads = null;
-if (window.claude && window.claude.use) window.claude.use('downloads').then(d => { downloads = d; }).catch(() => {});
+// ---------- MP3 ----------
 function loadLame() { return window.lamejs ? Promise.resolve() : new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js'; s.onload = res; s.onerror = () => rej(new Error('ما قدرت أحمّل محوّل MP3. تأكد من الإنترنت.')); document.head.append(s); }); }
 async function encode(b) {
   await loadLame(); const enc = new lamejs.Mp3Encoder(2, SR, 192), L = b.getChannelData(0), R = b.getChannelData(1), n = L.length, BL = 1152, parts = [];
@@ -641,27 +422,4 @@ async function encode(b) {
   for (let s = 0, k = 0; s < n; s += BL, k++) { const e = Math.min(n, s + BL), out = enc.encodeBuffer(i16(L, s, e), i16(R, s, e)); if (out.length) parts.push(new Uint8Array(out)); if (k % 300 === 0) { $('#dlMsg').textContent = 'أحوّل لـ MP3… ' + Math.round(s / n * 100) + '٪'; await sleep(0); } }
   const f = enc.flush(); if (f.length) parts.push(new Uint8Array(f)); return new Blob(parts, { type: 'audio/mpeg' });
 }
-$('#dl').onclick = async () => {
-  if (!bufs.proc) return; const btn = $('#dl'); btn.disabled = true;
-  try {
-    if (!mp3Cache) mp3Cache = await encode(bufs.proc);
-    const d = new Date(), p = v => String(v).padStart(2, '0'), name = `voice-studio-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.mp3`;
-    if (downloads) {
-      try { await downloads.save({ filename: name, data: mp3Cache }); $('#dlMsg').textContent = 'تم التنزيل'; }
-      catch (e) { $('#dlMsg').textContent = e && e.code === 'declined' ? 'ألغيت التنزيل' : e && e.code === 'host_unavailable' ? 'تطبيق Claude ما يقدر يحفظ ملفات. افتح الرابط في Chrome ونزّل من هناك.' : 'ما قدرت أنزّل الملف هنا'; }
-    } else { const a = document.createElement('a'); a.href = URL.createObjectURL(mp3Cache); a.download = name; document.body.append(a); a.click(); a.remove(); $('#dlMsg').textContent = 'تم التنزيل. تلقاه في «التنزيلات».'; }
-  } catch (e) { $('#dlMsg').textContent = e.message; }
-  btn.disabled = false;
-};
-
-// ---------- install as app ----------
-let deferred = null;
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; $('#installBtn').hidden = false; });
-$('#installBtn').onclick = async () => { if (!deferred) return; deferred.prompt(); try { await deferred.userChoice; } catch (e) { /* ignore */ } deferred = null; $('#installBtn').hidden = true; };
-if ('serviceWorker' in navigator && window.isSecureContext && !inFrame) navigator.serviceWorker.register('sw.js').catch(() => {});
-
-// ---------- boot ----------
-sync(); showTab(); showBest(); updateDevLine(); refreshDevices();
-requestAnimationFrame(loop);
-vocal = demo(); vocalName = 'صوت تجريبي'; vocalMeta = { type: 'phone', trim: 0 }; process();
-}
+function saveBlob(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
