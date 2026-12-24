@@ -151,6 +151,7 @@ async function refreshDevices() {
 }
 if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', () => refreshDevices());
 function renderMics() {
+  fillMics();
   const box = $('#micList');
   if (!micGranted || !mics.some(d => d.label)) { box.replaceChildren(); return; }
   $('#micHint').textContent = 'هذي المايكات اللي لقيتها. «تلقائي» يختار الأفضل لحاله ويتجنب مايك البلوتوث.';
