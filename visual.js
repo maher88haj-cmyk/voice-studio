@@ -63,10 +63,11 @@ function drawOrb(cv, ms) {
   const fr = g.createLinearGradient(cx - R0, cy - R0, cx + R0, cy + R0); [[0, B], [.25, A], [.5, D], [.7, A], [1, '#ffffff']].forEach(([p, k]) => fr.addColorStop(p, k)); path(0); g.strokeStyle = fr; g.lineWidth = Math.max(4, H * .014); g.stroke(); g.restore();
 }
 // ---- look sheet
+function titles() { $('#hello').textContent = S.uname ? 'أهلاً ' + S.uname : 'استوديو الصوت'; $('.apps a[href="#home"]').textContent = 'ستيديو ' + S.uname; $('.apps a[href="#dj"]').textContent = 'دي جي ' + S.uname; }
 function lookSync() {
   const L = S.look; $('#vizChips').querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.v === L.style); b.setAttribute('aria-pressed', b.dataset.v === L.style); });
   $$('#shapeSeg button').forEach(b => b.classList.toggle('on', b.dataset.sh === L.shape)); $$('#palChips button').forEach(b => b.classList.toggle('on', b.dataset.pal === L.pal));
-  $$('[data-l]').forEach(r => { r.value = L[r.dataset.l]; }); $$('[data-lo]').forEach(o => { o.textContent = pct(L[o.dataset.lo]); }); $('#hello').textContent = S.uname ? 'أهلاً ' + S.uname : 'استوديو الصوت'; $('#uname').value = S.uname; save();
+  $$('[data-l]').forEach(r => { r.value = L[r.dataset.l]; }); $$('[data-lo]').forEach(o => { o.textContent = pct(L[o.dataset.lo]); }); titles(); $('#uname').value = S.uname; save();
 }
 $('#vizChips').innerHTML = Object.entries(STYLES).map(([k, t]) => `<button data-v="${k}">${t}</button>`).join('');
 $('#palChips').innerHTML = Object.entries(PALS).map(([k, p]) => `<button class="pal" data-pal="${k}"><i style="background:linear-gradient(135deg,${p[1]},${p[2]})"></i>${p[0]}</button>`).join('');
@@ -74,6 +75,6 @@ $('#vizChips').onclick = e => { const b = e.target.closest('[data-v]'); if (b) {
 $('#palChips').onclick = e => { const b = e.target.closest('[data-pal]'); if (b) { S.look.pal = b.dataset.pal; lookSync(); } };
 $('#shapeSeg').onclick = e => { const b = e.target.closest('[data-sh]'); if (b) { S.look.shape = b.dataset.sh; lookSync(); } };
 $$('[data-l]').forEach(r => { r.oninput = () => { S.look[r.dataset.l] = +r.value; lookSync(); }; });
-$('#uname').oninput = e => { S.uname = e.target.value.trim(); const p = e.target.selectionStart; $('#hello').textContent = S.uname ? 'أهلاً ' + S.uname : 'استوديو الصوت'; save(); e.target.selectionStart = p; };
+$('#uname').oninput = e => { S.uname = e.target.value.trim(); titles(); save(); };
 $('#lookBtn').onclick = () => $('#lookSheet').showModal();
 $('#orb').onclick = () => { const k = Object.keys(STYLES); S.look.style = k[(k.indexOf(S.look.style) + 1) % k.length]; lookSync(); };

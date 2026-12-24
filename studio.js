@@ -6,7 +6,8 @@ const bufId = new WeakMap(), peaksOf = new WeakMap();
 const mkBuf = (chs, sr = SR) => { const b = new AudioBuffer({ length: chs[0].length, sampleRate: sr, numberOfChannels: chs.length }); chs.forEach((c, i) => b.copyToChannel(c, i)); return b; };
 const tbuf = t => t.proc && t.useProc ? t.proc : t.raw;
 const uniq = n => { if (!tracks.some(t => t.name === n)) return n; let i = 2; while (tracks.some(t => t.name === n + ' ' + i)) i++; return n + ' ' + i; };
-function addTrack(o) {
+function addTrack(o, quiet) {
+  if (!quiet) snap();
   const t = Object.assign({ id: ++tid, name: 'صوت', kind: 'music', col: COL.music, raw: null, proc: null, useProc: true, vol: 0, pan: 0, mute: false, solo: false, off: 0, bass: 0, treb: 0, rev: 0, revSize: 1.4, echo: 0, loop: false, mic: null, fx: null, info: null, G: null }, o);
   t.name = uniq(t.name); tracks.push(t); changed(true); return t;
 }
@@ -101,7 +102,7 @@ function openFx(t) {
    <div class="two mt"><label class="f">المقام أو الراغ<select data-g="scale">${scaleOpts}</select></label><label class="f">النغمة الأساسية<select data-g="tonic">${tonicOpts}</select></label></div>
    <details${adv ? ' open' : ''}><summary>تحكم متقدم</summary>${CTL.map(([k, n, d]) => `<div class="ctl${f.on[k] ? '' : ' off'}"><header><h3>${n}</h3><label class="sw"><input type="checkbox" data-on="${k}" ${f.on[k] ? 'checked' : ''} aria-label="${n}"><i></i></label></header><p class="d">${d}</p><div class="bd">${range('v.' + k, k === 'pitch' ? 'الشدة' : 'القوة', .05, 1, .05, f.v[k], pct)}${k === 'pitch' ? range('speed', 'طبيعي ← روبوتي', 0, 1, .05, f.speed, pct) + `<label class="chk"><input type="checkbox" data-orn ${f.orn ? 'checked' : ''}>حافظ على الميند والزخارف</label>` : k === 'eq' ? `<select data-eq aria-label="نوع التصفية"><option value="natural">طبيعي</option><option value="warm">دافئ</option><option value="bright">لامع</option></select>` : ''}</div></div>`).join('')}</details>
    <button class="apply${t.stale ? ' dirty' : ''}" data-apply>${t.proc ? 'طبّق التعديلات' : 'نظّف وصحّح صوتي'}</button>` : '') + `
-   <h3 class="mt">المكان والمؤثرات</h3><div class="bd">${L.map(([k, n, a, b, s, fm]) => range(k, n, a, b, s, t[k], fm)).join('')}</div>
+   ${toolsHtml(t)}<h3 class="mt">المكان والمؤثرات</h3><div class="bd">${L.map(([k, n, a, b, s, fm]) => range(k, n, a, b, s, t[k], fm)).join('')}</div>
    <label class="chk"><input type="checkbox" data-loop ${t.loop ? 'checked' : ''}>كرّر المسار لين تخلص الأغنية</label>
    <div class="row mt">${f ? '' : '<button data-do="voice">عالجه كغناء</button>'}${t.kind === 'music' ? '<button data-do="split">افصل الأصوات</button>' : ''}<button data-do="dup">انسخ المسار</button><button class="danger" data-do="del">احذف المسار</button></div>`;
   box.querySelector('h2').textContent = t.name; box.querySelector('[data-k=name]').value = t.name;
@@ -126,7 +127,7 @@ $('#fxBody').addEventListener('click', async e => {
   if (b.dataset.p) { t.fx = fxOf(b.dataset.p); S.voice = fxOf(b.dataset.p); save(); const p = PRESETS[b.dataset.p][1]; t.rev = p.reverb; t.revSize = p.size; t.stale = false; openFx(t); processTrack(t); return; }
   if (b.dataset.ab) { t.useProc = b.dataset.ab === '1'; $$('#fxBody [data-ab]').forEach(x => x.classList.toggle('on', x === b)); t.wave = null; if (P.on) replay(); else play(P.pos); changed(); return; }
   if ('apply' in b.dataset) { t.stale = false; b.classList.remove('dirty'); processTrack(t); return; }
-  if (b.dataset.do === 'del') { if (b.dataset.sure) { halt(); tracks = tracks.filter(x => x !== t); if (t.isSong) songKey = tracks.some(x => x.isSong) ? songKey : null; $('#fxSheet').close(); changed(true); } else { b.dataset.sure = 1; b.textContent = 'متأكد؟ اضغط مرة ثانية'; } }
+  if (b.dataset.do === 'del') { if (b.dataset.sure) { snap(); halt(); tracks = tracks.filter(x => x !== t); if (t.isSong) songKey = tracks.some(x => x.isSong) ? songKey : null; $('#fxSheet').close(); changed(true); } else { b.dataset.sure = 1; b.textContent = 'متأكد؟ اضغط مرة ثانية'; } }
   if (b.dataset.do === 'dup') { const { id, el, n, s, wave, busy, ...c } = t; addTrack({ ...c, fx: t.fx && JSON.parse(JSON.stringify(t.fx)) }); $('#fxSheet').close(); }
   if (b.dataset.do === 'voice') { t.fx = JSON.parse(JSON.stringify(S.voice)); t.kind = 'vocal'; t.mic = S.upType; t.stereo = t.raw; t.raw = mono(t.raw); openFx(t); processTrack(t); }
   if (b.dataset.do === 'split') { $('#fxSheet').close(); askSong(t.raw, t.name, t); }
@@ -195,18 +196,18 @@ async function recordRun(o) {
   const mime = MIME(), chunks = [], nodes = [], bt = 60 / S.bpm, C = o.count * bt, from = o.from || 0; recM = new MediaRecorder(st, mime ? { mimeType: mime, audioBitsPerSecond: 192000 } : {});
   recM.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
   const started = new Promise(r => { recM.onstart = r; }); recM.start(250); const t0 = c.currentTime + .02; await Promise.race([started, sleep(400)]);
-  const back = o.backing && tracks.some(t => tbuf(t) && audible(t)), heard = back || o.metro || !!tanSrc;
-  const lead = .12 + Math.max(0, c.currentTime - t0), go = t0 + lead + C; for (let i = 0; i < o.count; i++) nodes.push(click(go - C + i * bt, i % 4 === 0)); if (o.metro) for (let i = 0; i < Math.round(o.len / bt); i++) nodes.push(click(go + i * bt, i % 4 === 0));
+  const back = o.backing && tracks.some(t => tbuf(t) && audible(t)), heard = back || o.metro || S.metro || !!tanSrc;
+  const lead = .12 + Math.max(0, c.currentTime - t0), go = t0 + lead + C; for (let i = 0; i < o.count; i++) nodes.push(click(go - C + i * bt, i % 4 === 0)); if (S.metro && !o.len) { const L = Math.round(4 * bt * SR), d = new Float32Array(L); for (let k = 0; k < 4; k++) for (let i = 0; i < 1800; i++) d[Math.round(k * bt * SR) + i] = .35 * Math.sin(2 * Math.PI * (k ? 1000 : 1500) * i / SR) * Math.exp(-i / 350); const s = c.createBufferSource(); s.buffer = mkBuf([d]); s.loop = true; s.connect(bus); s.start(go); nodes.push(s); } if (o.metro) for (let i = 0; i < Math.round(o.len / bt); i++) nodes.push(click(go + i * bt, i % 4 === 0));
   if (back) play(from, go); else { P = { on: true, t0: go, pos: from }; }
   recM.onstop = async () => {
-    clearInterval(recTimer); document.body.classList.remove('recing'); nodes.forEach(n => { try { n.stop(); } catch (e) { /* done */ } }); halt(); P.pos = from; recOn = false; liveOff(); st.getTracks().forEach(t => t.stop()); $('#recBtn').classList.remove('on'); $('#recBtn').setAttribute('aria-label', 'سجّل صوتك'); $('#miniWrap').hidden = true; $('#countdown').hidden = true; paint(true);
+    clearInterval(recTimer); document.body.classList.remove('recing'); nodes.forEach(n => { try { n.stop(); } catch (e) { /* done */ } }); halt(); P.pos = from; recOn = false; liveOff(); st.getTracks().forEach(t => t.stop()); $('#recBtn').classList.remove('on'); $('#recBtn').setAttribute('aria-label', 'سجّل صوتك'); $('#miniWrap').hidden = true; lyrShow(false); $('#countdown').hidden = true; paint(true);
     try {
       say('أجهّز التسجيل…', 'busy'); const b = mono(await decode(new Blob(chunks, { type: recM.mimeType || 'audio/webm' }))), cut = Math.max(0, Math.round((lead + C + (heard ? latencyMs() / 1000 : 0)) * SR)), all = b.getChannelData(0); let x = all.slice(cut);
       if (o.len) { const n = Math.round(o.len * SR), y = new Float32Array(n); y.set(x.subarray(0, n)); x = y; } if (x.length < SR * .5) throw new Error('التسجيل قصير جداً. جرّب مرة ثانية.'); let pk = 0; for (let i = 0; i < x.length; i += 3) pk = Math.max(pk, Math.abs(x[i])); if (pk < .003) throw new Error('ما وصلني صوت من المايك. تأكد من المايك المختار في «الأجهزة».'); say(''); await o.done(mkBuf([x]));
     } catch (e) { say(e.message, 'err'); }
   };
   recOn = true; starting = false; document.body.classList.add('recing'); $('#recBtn').classList.add('on'); $('#recBtn').setAttribute('aria-label', 'وقّف التسجيل'); say(o.msg || 'يسجّل… اضغط الزر الأحمر مرة ثانية للإيقاف');
-  try { await liveOn(st); } catch (e) { /* meter only */ } $('#miniWrap').hidden = !(S.showLad && o.ladder);
+  try { await liveOn(st); } catch (e) { /* meter only */ } $('#miniWrap').hidden = !(S.showLad && o.ladder); lyrShow(o.ladder);
   recTimer = setInterval(() => { const s = actx.currentTime - go, cd = $('#countdown'); cd.hidden = s >= 0 || !o.count; if (s < 0) cd.textContent = String(Math.min(o.count, Math.floor((s + C) / bt) + 1)); $('#time').textContent = fmt(Math.max(0, from + s)); if (o.len && s > o.len + .35 + latencyMs() / 1000) stopRec(); if (s > 480) stopRec(); }, 60);
 }
 function stopRec() { if (recM && recM.state === 'recording') recM.stop(); }
@@ -216,11 +217,11 @@ $('#recBtn').onclick = () => { if (recOn) { stopRec(); return; } const from = P.
 async function mixdown() {
   const d = projDur(), tail = tracks.some(t => audible(t) && (t.rev > 0 || t.echo > 0)) ? 2 : .2, c = new OfflineAudioContext(2, Math.ceil((d + tail) * SR), SR), m = c.createGain(); m.connect(c.destination);
   for (const t of tracks) { if (!tbuf(t) || !audible(t)) continue; const s = startSrc(c, t, chain(c, t, m), 0, 0); if (s && t.loop) s.stop(d); } if (tail > 1) { m.gain.setValueAtTime(1, d + tail - .4); m.gain.linearRampToValueAtTime(0, d + tail); }
-  const b = await c.startRendering(); b.lufs = master(b, -14); return b;
+  const b = await c.startRendering(); b.lufs = master(b, +$('#loud').value); return b;
 }
 $('#dl').onclick = async () => {
   const btn = $('#dl'); btn.disabled = true; halt();
-  try { $('#dlMsg').textContent = 'أمزج الأغنية…'; await sleep(30); const b = await mixdown(), f = await encode(b), n = (proj.name || 'اغنيتي').replace(/[\\/:*?"<>|]/g, '-') + '.mp3'; saveBlob(f, n); $('#dlMsg').textContent = `تم. تلقاها في «التنزيلات» باسم ${n}`; } catch (e) { $('#dlMsg').textContent = e.message; } btn.disabled = false;
+  try { $('#dlMsg').textContent = 'أمزج الأغنية…'; await sleep(30); const wav = $('#fmtSel').value === 'wav', b = await mixdown(), f = wav ? wavBlob(b) : await encode(b), n = (proj.name || 'اغنيتي').replace(/[\\/:*?"<>|]/g, '-') + (wav ? '.wav' : '.mp3'); saveBlob(f, n); $('#dlMsg').textContent = `تم. تلقاها في «التنزيلات» باسم ${n}`; } catch (e) { $('#dlMsg').textContent = e.message; } btn.disabled = false;
 };
 
 // ---------- projects, kept on the phone ----------
@@ -233,7 +234,7 @@ let saving = Promise.resolve(), saveT = null;
 function saveProj(named) {
   const p = proj, list = [...tracks]; return saving = saving.catch(() => {}).then(async () => {
     const out = []; for (const t of list) { const m = {}; for (const k of META) m[k] = t[k]; m.raw = await putBuf(t.raw); m.proc = await putBuf(t.proc); out.push(m); }
-    const old = await idb('proj', 'readonly', s => s.get(p.id)); if (named) p.kept = true; await idb('proj', 'readwrite', s => s.put({ id: p.id, name: p.name, kept: p.kept || !!(old && old.kept), at: Date.now(), tracks: out, songKey, scale: S.scale, tonic: S.tonic, bpm: S.bpm }, p.id)); await idb('kv', 'readwrite', s => s.put(p.id, 'last'));
+    const old = await idb('proj', 'readonly', s => s.get(p.id)); if (named) p.kept = true; await idb('proj', 'readwrite', s => s.put({ id: p.id, name: p.name, kept: p.kept || !!(old && old.kept), at: Date.now(), tracks: out, songKey, lyrics: p.lyrics || '', scale: S.scale, tonic: S.tonic, bpm: S.bpm }, p.id)); await idb('kv', 'readwrite', s => s.put(p.id, 'last'));
   });
 }
 async function sweep() { const all = await idb('proj', 'readonly', s => s.getAll()), used = new Set(all.flatMap(p => p.tracks.flatMap(t => [t.raw, t.proc]))), keys = await idb('pcm', 'readonly', s => s.getAllKeys()); await idb('pcm', 'readwrite', s => { keys.forEach(k => { if (!used.has(k)) s.delete(k); }); }); }
@@ -241,9 +242,9 @@ function changed(full) { if (full) { renderTracks(); paint(true); } clearTimeout
 const projLabel = () => { $('#projName').textContent = proj.name || 'مشروع جديد'; };
 async function loadProj(id) {
   const p = await idb('proj', 'readonly', s => s.get(id)); if (!p) return; halt(); say('أفتح المشروع…', 'busy'); const list = []; for (const m of p.tracks) { const t = { ...m, id: ++tid, raw: await getBuf(m.raw), proc: await getBuf(m.proc) }; if (t.raw) list.push(t); }
-  tracks = list; proj = { id: p.id, name: p.name, kept: p.kept }; songKey = p.songKey == null ? null : p.songKey; if (SC[p.scale]) S.scale = p.scale; S.tonic = p.tonic; S.bpm = p.bpm || 90; P.pos = 0; scaleChanged(); projLabel(); renderTracks(); paint(true); say(''); await idb('kv', 'readwrite', s => s.put(id, 'last'));
+  tracks = list; proj = { id: p.id, name: p.name, kept: p.kept, lyrics: p.lyrics || '' }; lyrLoad(); undoS.length = 0; $('#undo').disabled = true; songKey = p.songKey == null ? null : p.songKey; if (SC[p.scale]) S.scale = p.scale; S.tonic = p.tonic; S.bpm = p.bpm || 90; P.pos = 0; scaleChanged(); projLabel(); renderTracks(); paint(true); say(''); await idb('kv', 'readwrite', s => s.put(id, 'last'));
 }
-function newProj() { halt(); tracks = []; songKey = lastTonic = null; proj = { id: 'p' + Date.now(), name: '' }; P.pos = 0; tanBuf = null; projLabel(); renderTracks(); paint(true); idb('kv', 'readwrite', s => s.put(proj.id, 'last')).catch(() => {}); }
+function newProj() { halt(); tracks = []; songKey = lastTonic = null; proj = { id: 'p' + Date.now(), name: '' }; lyrLoad(); undoS.length = 0; $('#undo').disabled = true; P.pos = 0; tanBuf = null; projLabel(); renderTracks(); paint(true); idb('kv', 'readwrite', s => s.put(proj.id, 'last')).catch(() => {}); }
 async function listProj() {
   $('#pName').value = proj.name; const all = (await idb('proj', 'readonly', s => s.getAll())).filter(p => p.tracks.length).sort((a, b) => b.at - a.at);
   $('#pList').replaceChildren(...all.map(p => { const d = document.createElement('div'); d.className = 'mic'; const tx = document.createElement('div'), b = document.createElement('b'), sm = document.createElement('small'); b.textContent = p.name || 'بدون اسم'; sm.textContent = new Date(p.at).toLocaleDateString('ar', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }); sm.dir = 'rtl'; tx.append(b, sm); const o = document.createElement('button'), x = document.createElement('button'); o.textContent = p.id === proj.id ? 'مفتوح' : 'افتح'; o.disabled = p.id === proj.id; o.style.marginInlineStart = 'auto'; o.onclick = async () => { clearTimeout(saveT); if (tracks.length) await saveProj().catch(() => {}); await loadProj(p.id); $('#projSheet').close(); location.hash = '#studio'; }; x.textContent = 'احذف'; x.className = 'danger'; x.onclick = async () => { if (!x.dataset.sure) { x.dataset.sure = 1; x.textContent = 'متأكد؟'; return; } clearTimeout(saveT); await saving.catch(() => {}); await idb('proj', 'readwrite', s => s.delete(p.id)); if (p.id === proj.id) newProj(); saving = saving.catch(() => {}).then(sweep); await saving; listProj(); }; d.append(tx, o, x); return d; }));

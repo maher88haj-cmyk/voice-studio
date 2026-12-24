@@ -272,12 +272,13 @@ function bestKey(chroma) {
   let best = { r: -9 }; for (let t = 0; t < 12; t++) { const a = cor(MAJ, t), b = cor(MIN, t); if (a > best.r) best = { r: a, t, m: 'maj' }; if (b > best.r) best = { r: b, t, m: 'min' }; }
   return best;
 }
-importScripts('make.js');
+importScripts('make.js', 'stretch.js', 'djcore.js');
 
 onmessage = e => {
   const d = e.data;
   try {
     if (d.job === 'karaoke') { const r = karaoke(d.L, d.R, d.amt); postMessage({ type: 'kdone', L: r.L, R: r.R, key: r.key, mono: !!r.mono }, [r.L.buffer, r.R.buffer]); return; }
+    if (djJob(d)) return;
     if (d.job === 'key') { postMessage({ type: 'done', key: songKeyOf(d.x) }); return; }
     if (d.job === 'melody') { say('أعزف اللحن…'); const y = melody(d.notes, d.inst); postMessage({ type: 'done', y }, [y.buffer]); return; }
     if (d.job === 'beat') { const y = beat(d.steps, d.stepDur, d.reps || 1); postMessage({ type: 'done', y }, [y.buffer]); return; }

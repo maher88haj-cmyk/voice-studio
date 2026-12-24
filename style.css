@@ -163,4 +163,44 @@ details[open]>summary::before{content:"－"}
 .danger{color:var(--err)}
 .pal i{width:18px;height:18px;border-radius:6px}
 [hidden]{display:none!important}
-@media(max-width:520px){.three{grid-template-columns:minmax(0,1fr)}@media(prefers-reduced-motion:reduce){.apply.dirty{animation:none}}
+@media(max-width:520px){.three{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.apply.dirty{animation:none}}
+
+/* ---- two programs + DJ page ---- */
+.apps{position:sticky;top:0;z-index:8;display:flex;gap:4px;justify-content:center;background:#0b0712;border-bottom:1px solid var(--line);padding:calc(6px + env(safe-area-inset-top)) 12px 6px}
+.apps a{flex:1;max-width:260px;text-align:center;color:var(--mut);text-decoration:none;font:800 18px Tajawal,sans-serif;padding:11px 8px;border-radius:12px;min-height:44px}
+.apps a.on{background:var(--ac);color:#12071f}
+body.recing .apps{display:none}
+main{padding-top:12px!important}
+body.dj .dock{display:none}body.dj{padding-bottom:24px}body.dj main{max-width:1100px}
+#dj{gap:12px}
+#djWave{width:100%;height:130px;display:block;background:#07040d;position:sticky;top:calc(58px + env(safe-area-inset-top));z-index:7;border-radius:0 0 12px 12px}
+#djMsg{margin:0;min-height:0;text-align:center}#djMsg:empty{display:none}
+.decks,.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;direction:ltr}
+.duo>*{direction:rtl;min-width:0}.duo h3{text-align:center;margin-bottom:8px;color:var(--ac2)}
+.deck{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px;display:grid;gap:8px;min-width:0;justify-items:stretch}
+.dh{display:flex;align-items:center;gap:8px;min-width:0}.dh b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;direction:rtl}
+.dl{font-style:normal;font-weight:800;width:26px;height:26px;border-radius:8px;background:var(--ac);color:#12071f;display:grid;place-items:center;flex:none}
+#dkB .dl{background:var(--ac2)}
+.ov{width:100%;height:30px;display:block;cursor:pointer}
+.dm{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
+.jog{width:100%;height:clamp(140px,40vw,230px);display:block;touch-action:none;cursor:grab}
+.dbt{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:6px}.dbt button{padding:8px 4px;font-size:14px}.dbt output{display:grid;place-items:center;font-variant-numeric:tabular-nums;direction:ltr}
+.dplay{background:var(--ink);color:#12071f;font-size:18px!important;min-height:52px}.dplay.on{background:var(--ac)}
+#dj button.on:not(.dplay){background:var(--ac);color:#12071f;border-color:var(--ac)}
+.deck .sl{direction:rtl}.deck .sl output{direction:ltr}
+.xfr{display:flex;align-items:center;gap:12px;direction:ltr;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 16px}
+.xfr input{flex:1;height:36px;direction:ltr}.xfr b{font:800 20px Tajawal,sans-serif}
+.seg.five{grid-template-columns:repeat(5,1fr)}.seg.five button{padding:8px 2px;font-size:13px}
+.kn{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;align-items:center;font-size:14px;min-height:40px}.kn input{width:100%;direction:ltr}.kn select{width:auto}
+.vu{width:100%;height:12px;display:block;margin-top:8px;direction:ltr}
+.duo .chips{justify-content:center}.duo .chips button{min-width:48px;padding-inline:10px;justify-content:center}
+.cues{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:10px}#dj .cues button.on{background:#ffd27a;border-color:#ffd27a}
+.pads{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}.pads button{min-height:72px;padding:6px;font-weight:600;touch-action:manipulation;overflow-wrap:anywhere;user-select:none}.pads .mine{border-color:var(--ac)}.pads .ed{border-style:dashed;border-color:var(--ac2)}
+.live{background:#ff4d6d!important;color:#1d0208!important;border-color:#ff4d6d!important}
+meter{width:100%;height:12px;margin:8px 0}
+.song{display:flex;align-items:center;gap:6px;padding:8px 0;border-top:1px solid var(--line)}.song .si{flex:1;min-width:0}.song b,.song small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.song b{font-weight:600}.song small{color:var(--mut)}.song button{padding:6px 10px;min-width:40px}.song.now b{color:#b79bff}
+.take{border-top:1px solid var(--line);padding:12px 0;display:grid;gap:8px}.take audio{width:100%;height:40px}
+textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px;line-height:1.9;resize:vertical}
+#lyrBox{position:fixed;left:0;right:0;bottom:150px;height:24dvh;overflow-y:auto;white-space:pre-wrap;text-align:center;font:600 22px/1.9 "IBM Plex Sans Arabic",sans-serif;background:#100a1af2;border-top:1px solid var(--line);padding:12px 20px;z-index:9}
+@media(max-width:520px){.song button{padding:6px 8px;min-width:36px}.song [data-m="1"]{display:none}.kn{grid-template-columns:40px minmax(0,1fr)}.seg.five{grid-template-columns:repeat(3,1fr)}}

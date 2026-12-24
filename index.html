@@ -13,7 +13,30 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<nav class="apps" aria-label="البرنامج"><a href="#dj">دي جي مهيار</a><a href="#home">ستيديو مهيار</a></nav>
 <main>
+ <!-- DJ -->
+ <section class="tab" id="dj">
+  <canvas id="djWave" aria-label="موجة الأغنيتين، والخط الأحمر مكان التشغيل"></canvas>
+  <div class="status" id="djMsg" role="status"></div>
+  <div class="decks"><div class="deck" id="dkA"></div><div class="deck" id="dkB"></div></div>
+  <div class="xfr"><b>A</b><input type="range" id="xf" min="0" max="1" step="0.01" value="0.5" aria-label="النقل بين A و B"><b>B</b></div>
+  <div class="seg five" id="djSeg"><button data-t="mix" class="on">المكسر</button><button data-t="loop">لوب</button><button data-t="fx">مؤثرات</button><button data-t="pads">أصوات</button><button data-t="rec">مايك وتسجيل</button></div>
+  <div class="card" data-dt="mix"><div class="duo"><div id="mxA"></div><div id="mxB"></div></div></div>
+  <div class="card" data-dt="loop" hidden><p class="mut">اضغط رقم عشان يكرر هذا العدد من الدقات. وتحته ٤ علامات: أول ضغطة تحفظ المكان، والثانية ترجعك له.</p><div class="duo"><div id="lpA"></div><div id="lpB"></div></div><label class="chk"><input type="checkbox" id="cueClr">وضع مسح العلامات</label></div>
+  <div class="card" data-dt="fx" hidden><div class="duo"><div id="fxA"></div><div id="fxB"></div></div></div>
+  <div class="card" data-dt="pads" hidden><div class="pads" id="pads"></div><div class="row mt"><button id="padEdit">غيّر الأصوات</button><label class="kn grow"><span>مستواها</span><input type="range" id="padVol" min="0" max="1.2" step="0.02" value="0.9"></label></div></div>
+  <div class="card" data-dt="rec" hidden>
+   <div class="row"><button class="pri" id="mOn">افتح المايك</button><select class="micSel grow" aria-label="اختر المايك"></select></div><meter id="micLvl" min="0" max="1" high="0.85" optimum="0.5" aria-label="مستوى المايك"></meter>
+   <label class="kn"><span>صوتك</span><input type="range" id="mVol" min="0" max="2" step="0.02" value="1"></label><label class="kn"><span>ترديد</span><input type="range" id="mEcho" min="0" max="0.8" step="0.02" value="0"></label><label class="kn"><span>صدى</span><input type="range" id="mRev" min="0" max="1" step="0.02" value="0.2"></label>
+   <label class="chk"><input type="checkbox" id="mDuck">وطّي الأغنية لحالها لما أتكلم</label>
+   <h3 class="mt">التسجيل</h3><div class="row"><select id="recHow" class="grow" aria-label="وش أسجّل"><option value="mix">المكس كامل مع صوتي</option><option value="mic">صوتي لحاله</option><option value="both">الاثنين في ملفين</option></select><button class="pri" id="djRec">ابدأ التسجيل</button><b id="djRecT"></b></div><div id="takes"></div>
+  </div>
+  <div class="card"><header class="ph"><h2>أغانيك</h2><label class="btn pri">أضف أغاني<input type="file" id="djFiles" accept="audio/*,video/*" multiple></label></header>
+   <p class="mut" id="djEmpty">أضف أغاني من جهازك. البرنامج يحسب سرعة كل أغنية ومفتاحها، ويقدر يشغّلها ورا بعض بدون قطع.</p>
+   <div class="row" id="amRow" hidden><button class="pri" id="amBtn"></button><label class="kn"><span>مدة الدمج</span><select id="amLen"><option value="4">٤ ثواني</option><option value="8" selected>٨ ثواني</option><option value="16">١٦ ثانية</option></select></label><label class="chk"><input type="checkbox" id="amLoop">كرّر القائمة</label></div>
+   <div id="djList"></div></div>
+ </section>
  <!-- HOME -->
  <section class="tab" id="home">
   <div class="stage">
@@ -34,20 +57,22 @@
 
  <!-- STUDIO -->
  <section class="tab" id="studio">
-  <header class="ph"><h1>الاستوديو</h1><button data-act="proj">مشاريعي</button></header>
+  <header class="ph"><h1>الاستوديو</h1><div class="row"><button id="undo" disabled>تراجع</button><button data-act="proj">مشاريعي</button></div></header>
   <div class="row">
    <button class="pri" data-act="song">أضف أغنية</button>
    <label class="btn">أضف صوت<input type="file" id="addFile" accept="audio/*,video/*" multiple></label>
    <label class="btn">أضف غناء مسجّل<input type="file" id="vocFile" accept="audio/*,video/*"></label>
   </div>
+  <select class="micSel" aria-label="اختر مايك التسجيل"></select>
   <div id="tracks"></div>
   <div class="empty" id="empty">
    <h2>ما فيه مسارات للحين</h2>
    <p>كل صوت تضيفه يطلع هنا في مسار لحاله: صوتك، والأغنية، والإيقاع. تتحكم في كل واحد بنفسك.</p>
    <button id="demoBtn">جرّب بصوت تجريبي</button>
   </div>
-  <div class="row mt" id="outRow" hidden><button class="pri grow" id="dl">نزّل الأغنية MP3</button></div>
+  <div class="row mt" id="outRow" hidden><select id="loud" aria-label="قوة الصوت"><option value="-16">صوت هادي</option><option value="-14" selected>صوت متوازن</option><option value="-10">صوت قوي</option></select><select id="fmtSel" aria-label="نوع الملف"><option value="mp3">MP3</option><option value="wav">WAV أعلى جودة</option></select><button class="pri grow" id="dl">نزّل الأغنية</button></div>
   <p class="mut" id="dlMsg"></p>
+  <div class="card"><h2>كلمات الأغنية</h2><p class="mut">الصق الكلمات هنا، وتطلع لك وأنت تسجّل وتنزل لحالها مع الأغنية.</p><textarea id="lyr" rows="5" dir="auto" maxlength="8000" aria-label="كلمات الأغنية"></textarea></div>
  </section>
 
  <!-- COMPOSE -->
@@ -115,6 +140,7 @@
    <div class="exprog" id="exProg"></div><div class="score" id="exScore"></div>
    <p class="mut">«أغني معه» يحتاج سماعة، وإلا المايك يسمع صوت البرنامج بدال صوتك.</p>
   </div>
+  <div class="card"><h2>مدى صوتك</h2><p class="mut">يعرّفك على أوطى وأعلى نوتة تقدر عليها.</p><div class="row"><button class="pri" id="rngBtn">ابدأ الاختبار</button></div><p id="rngOut"></p></div>
  </section>
 
  <!-- DEVICES -->
@@ -142,6 +168,7 @@
   <div class="card">
    <h2>التسجيل</h2>
    <label class="chk"><input type="checkbox" id="countIn">عدّ ١، ٢، ٣، ٤ قبل ما يبدأ</label>
+   <label class="chk"><input type="checkbox" id="metro">شغّل نقرات السرعة وأنا أسجّل</label>
    <label class="chk"><input type="checkbox" id="showLad">أظهر السلم وأنا أسجّل</label>
    <label class="chk"><input type="checkbox" id="autoFx">نظّف وصحّح صوتي لحاله بعد كل تسجيل</label>
    <label class="chk"><input type="checkbox" id="autoProf">عدّل التنظيف حسب نوع المايك</label>
@@ -162,6 +189,7 @@
  </div>
  <nav class="tabs" aria-label="الأقسام"><a href="#home" data-tab="home">الرئيسية</a><a href="#studio" data-tab="studio">الاستوديو</a><a href="#compose" data-tab="compose">لحّن</a><a href="#practice" data-tab="practice">تمرين</a><a href="#devices" data-tab="devices">الأجهزة</a></nav>
 </footer>
+<div id="lyrBox" dir="auto" hidden></div>
 <div class="countdown" id="countdown" hidden></div>
 
 <!-- SHEETS -->
@@ -177,6 +205,7 @@
  <div class="seg" id="qSeg"><button data-q="fast">سريع</button><button data-q="high">عالية</button></div>
  <p class="mut" id="qNote"></p>
 </dialog>
+<dialog id="padSheet"><form method="dialog"><button class="x" aria-label="إغلاق">✕</button></form><h2 id="padTitle"></h2><div class="row"><label class="btn pri">اختر صوت<input type="file" id="padFile" accept="audio/*,video/*"></label><button id="padRec">سجّل بصوتك</button><button id="padReset">رجّع الأصلي</button></div><label class="chk mt"><input type="checkbox" id="padLoop">يكرر لين أضغط مرة ثانية</label></dialog>
 <dialog id="fxSheet"><form method="dialog"><button class="x" aria-label="إغلاق">✕</button></form><div id="fxBody"></div></dialog>
 <dialog id="lookSheet"><form method="dialog"><button class="x" aria-label="إغلاق">✕</button></form>
  <h2>الشكل</h2>
@@ -195,6 +224,6 @@
  <div class="miclist" id="pList"></div>
 </dialog>
 <div class="toast" id="toast" role="status" hidden></div>
-<script src="app.js"></script><script src="visual.js"></script><script src="studio.js"></script><script src="compose.js"></script><script src="boot.js"></script>
+<script src="app.js"></script><script src="visual.js"></script><script src="studio.js"></script><script src="compose.js"></script><script src="tools.js"></script><script src="dj.js"></script><script src="boot.js"></script>
 </body>
 </html>

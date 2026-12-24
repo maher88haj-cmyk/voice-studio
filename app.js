@@ -23,7 +23,7 @@ const TYPE = { phone: 'مايك الجوال', wired: 'سماعة سلكية', u
 
 const VFX = FX.filter(f => f !== 'reverb');
 // ---------- settings ----------
-const S = { scale: 'chromatic', tonic: 'auto', oct: 0, tanVol: -12, micId: '', latency: null, autoProf: true, upType: 'phone', countIn: true, showLad: true, autoFx: true, best: {}, bpm: 90, q: 'fast', uname: 'مهيار', look: {}, voice: null };
+const S = { scale: 'chromatic', tonic: 'auto', oct: 0, tanVol: -12, micId: '', latency: null, autoProf: true, upType: 'phone', countIn: true, metro: false, showLad: true, autoFx: true, best: {}, bpm: 90, q: 'fast', uname: 'مهيار', look: {}, voice: null };
 function fxOf(k) { const p = PRESETS[k][1], f = { preset: k, on: {}, v: {}, speed: p.speed, orn: p.orn, eqStyle: p.eqStyle }; for (const x of VFX) { f.on[x] = p[x] > 0; f.v[x] = p[x] || PRESETS.natural[1][x] || .4; } return f; }
 try { const sv = JSON.parse(localStorage.getItem('vs-app') || 'null'); if (sv) for (const k in S) if (sv[k] !== undefined) S[k] = sv[k]; } catch (e) { /* storage blocked */ }
 S.look = Object.assign({ style: 'dj', shape: 'square', pal: 'violet', amp: 1, spin: .6, size: 1 }, S.look);
@@ -36,7 +36,7 @@ const fmt = s => (s < 0 ? '-' : '') + Math.floor(Math.abs(s) / 60) + ':' + Strin
 const dbl = d => 10 ** (d / 20);
 let toastT = null;
 function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3500); }
-function say(m, k = '', el = '#status') { const s = $(el); s.textContent = m; s.className = 'status ' + k; }
+function say(m, k = '', el = '#status') { const s = $(el); s.textContent = m; s.className = 'status ' + k; if (el === '#status') { const q = $('#djMsg'); q.textContent = m; q.className = 'status ' + k; } }
 
 // ---------- worker (one job at a time) ----------
 const worker = new Worker('engine.js');
@@ -52,7 +52,7 @@ $$('.tonicSel').forEach(s => { s.innerHTML = tonicOpts; });
 function sync() {
   $$('.scaleSel').forEach(s => { s.value = S.scale; }); $$('.tonicSel').forEach(s => { s.value = String(S.tonic); }); $$('.octSel').forEach(s => { s.value = String(S.oct); });
   $$('.tanVol').forEach(s => { s.value = S.tanVol; }); $$('.tanVolOut').forEach(s => { s.textContent = dbf(S.tanVol); });
-  for (const k of ['autoProf', 'countIn', 'showLad', 'autoFx']) $('#' + k).checked = S[k]; $('#upType').value = S.upType; $('#bpm').value = S.bpm; buildNotes();
+  for (const k of ['autoProf', 'countIn', 'showLad', 'autoFx', 'metro']) $('#' + k).checked = S[k]; $('#upType').value = S.upType; $('#bpm').value = S.bpm; buildNotes();
 }
 const scaleHooks = [];
 function scaleChanged() { save(); sync(); tanBuf = null; restartTan(); showBest(); scaleHooks.forEach(f => f()); }
@@ -60,14 +60,14 @@ $$('.scaleSel').forEach(s => s.addEventListener('change', () => { S.scale = s.va
 $$('.tonicSel').forEach(s => s.addEventListener('change', () => { S.tonic = s.value === 'auto' ? 'auto' : +s.value; scaleChanged(); }));
 $$('.octSel').forEach(s => s.addEventListener('change', () => { S.oct = +s.value; scaleChanged(); }));
 $$('.tanVol').forEach(s => s.addEventListener('input', () => { S.tanVol = +s.value; $$('.tanVolOut').forEach(o => { o.textContent = dbf(S.tanVol); }); if (tanGain) tanGain.gain.value = dbl(S.tanVol); save(); }));
-for (const k of ['autoProf', 'countIn', 'showLad', 'autoFx']) $('#' + k).onchange = e => { S[k] = e.target.checked; save(); };
+for (const k of ['autoProf', 'countIn', 'showLad', 'autoFx', 'metro']) $('#' + k).onchange = e => { S[k] = e.target.checked; save(); };
 $('#upType').onchange = e => { S.upType = e.target.value; save(); };
 
 // ---------- tabs ----------
-const TABS = ['home', 'studio', 'compose', 'practice', 'devices'];
+const TABS = ['dj', 'home', 'studio', 'compose', 'practice', 'devices'];
 let curTab = 'home';
 function showTab() {
-  const h = location.hash.slice(1), t = TABS.includes(h) ? h : 'home'; if (t !== curTab) scrollTo(0, 0); curTab = t;
+  const h = location.hash.slice(1), t = TABS.includes(h) ? h : 'home'; const was = curTab; if (t !== was) scrollTo(0, 0); curTab = t; document.body.classList.toggle('dj', t === 'dj'); $$('.apps a').forEach(a => { const on = (a.hash === '#dj') === (t === 'dj'); a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }); if (t === 'dj' && was !== 'dj') djEnter(); if (was === 'dj' && t !== 'dj') djLeave();
   TABS.forEach(x => $('#' + x).classList.toggle('on', x === t));
   $$('.tabs a').forEach(a => { a.classList.toggle('on', a.dataset.tab === t); if (a.dataset.tab === t) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (t === 'devices') updateOut(); if (t === 'studio') drawWaves(); if (t === 'compose') drawRoll();
@@ -417,7 +417,7 @@ function master(buf, target) {
 // ---------- MP3 ----------
 function loadLame() { return window.lamejs ? Promise.resolve() : new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js'; s.onload = res; s.onerror = () => rej(new Error('ما قدرت أحمّل محوّل MP3. تأكد من الإنترنت.')); document.head.append(s); }); }
 async function encode(b) {
-  await loadLame(); const enc = new lamejs.Mp3Encoder(2, SR, 192), L = b.getChannelData(0), R = b.getChannelData(1), n = L.length, BL = 1152, parts = [];
+  await loadLame(); const enc = new lamejs.Mp3Encoder(2, SR, 192), L = b.getChannelData(0), R = b.getChannelData(b.numberOfChannels > 1 ? 1 : 0), n = L.length, BL = 1152, parts = [];
   const i16 = (a, s, e) => { const o = new Int16Array(e - s); for (let i = s; i < e; i++) { const v = Math.max(-1, Math.min(1, a[i])); o[i - s] = v < 0 ? v * 32768 : v * 32767; } return o; };
   for (let s = 0, k = 0; s < n; s += BL, k++) { const e = Math.min(n, s + BL), out = enc.encodeBuffer(i16(L, s, e), i16(R, s, e)); if (out.length) parts.push(new Uint8Array(out)); if (k % 300 === 0) { $('#dlMsg').textContent = 'أحوّل لـ MP3… ' + Math.round(s / n * 100) + '٪'; await sleep(0); } }
   const f = enc.flush(); if (f.length) parts.push(new Uint8Array(f)); return new Blob(parts, { type: 'audio/mpeg' });

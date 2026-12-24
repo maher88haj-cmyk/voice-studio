@@ -12,7 +12,8 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e;
 $('#installBtn').onclick = async () => { if (!deferred) return; deferred.prompt(); try { await deferred.userChoice; } catch (e) { /* ignore */ } deferred = null; $('#installBtn').hidden = true; };
 if ('serviceWorker' in navigator && window.isSecureContext && !inFrame) {
   // The worker adds the headers that let stem separation use several CPU cores; one reload applies them.
-  const again = () => { if (!crossOriginIsolated && !recOn && !tracks.length && !sessionStorage.getItem('vs-iso')) { sessionStorage.setItem('vs-iso', '1'); location.reload(); } };
+  let used = false; for (const k of ['pointerdown', 'keydown', 'change']) addEventListener(k, () => { used = true; }, { capture: true, once: true }); // never reload over someone's work
+  const again = () => { if (!used && !crossOriginIsolated && !recOn && !tracks.length && !sessionStorage.getItem('vs-iso')) { sessionStorage.setItem('vs-iso', '1'); location.reload(); } };
   navigator.serviceWorker.register('sw.js').then(() => { if (navigator.serviceWorker.controller) again(); }).catch(() => {}); navigator.serviceWorker.addEventListener('controllerchange', again);
 }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
@@ -23,7 +24,7 @@ function loop(ms) {
     const t = performance.now(); live.hist.push({ t, s: live.cur }); while (live.hist.length && t - live.hist[0].t > 4200) live.hist.shift();
   }
   exTick(); if (curTab === 'home') drawOrb($('#orb'), ms); if (curTab === 'practice') { drawLadder($('#ladder'), false); updateReadout(); } if (curTab === 'home' && !$('#miniWrap').hidden) drawLadder($('#ladder2'), true); if (curTab === 'compose') beatTick();
-  paint(); requestAnimationFrame(loop);
+  if (curTab === 'dj') djDraw(); rngTick(); paint(); requestAnimationFrame(loop);
 }
 let rzT = null; addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { drawWaves(); drawRoll(); if (fxT) drawGraph(fxT); }, 150); });
 sync(); lookSync(); showTab(); showBest(); updateDevLine(); updateOut(); refreshDevices(); renderTracks(); setPhoto(); requestAnimationFrame(loop);
