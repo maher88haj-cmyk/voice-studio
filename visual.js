@@ -1,8 +1,9 @@
 'use strict';
-// The photo tile with sound moving around it. One radius formula covers square and circle.
+// The photo with sound moving around its frame. One radius formula covers square and circle.
 const PALS = { neon: ['ألوان دي جيه', '#ff8a1f', '#ffffff', '#1f6bff'], violet: ['بنفسجي وفضي', '#8b5cf6', '#e3dff0', '#5b21b6'], silver: ['فضي', '#cfcbdc', '#ffffff', '#6d6880'], red: ['خمري', '#e0405f', '#ffd9df', '#7a1230'], gold: ['ذهبي', '#e8b64c', '#fff3d1', '#8a5a12'], blue: ['أزرق', '#4c9dff', '#dcecff', '#174ea6'], green: ['أخضر', '#3ddc97', '#dcfff0', '#0f6b48'] };
 const STYLES = { dj: 'موجة دي جيه', eq: 'إيكولايزر', vinyl: 'أسطوانة', ring: 'سبيكر', laser: 'ليزر' };
 if (!STYLES[S.look.style]) S.look.style = 'dj';
+if (!S.look.round) { S.look.round = 1; S.look.shape = 'circle'; S.look.style = 'dj'; } // the in-app frame became round; the app icon stays square
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const photo = new Image(); let photoOk = false; photo.onload = () => { photoOk = true; };
 const NB = 64, V = { rot: 0, lvl: 0, bass: 0, mid: 0, high: 0, hit: 0, avg: 0, last: 0, top: .15, idle: 0, acc: 0, beat: 0, hist: [], f: new Uint8Array(1024), t: new Uint8Array(2048), f2: new Uint8Array(1024), t2: new Uint8Array(2048), sm: new Float32Array(NB), pk: new Float32Array(NB) };
@@ -35,10 +36,11 @@ function drawOrb(cv, ms) {
   const path = d => { g.beginPath(); for (let i = 0; i <= 160; i++) { const th = i / 160 * 2 * Math.PI, r = R0 * rad(th) + d; g.lineTo(cx + r * Math.cos(th), cy + r * Math.sin(th)); } g.closePath(); };
   g.clearRect(0, 0, W, H); g.lineCap = 'butt';
   const gl = g.createRadialGradient(cx, cy, R0 * .3, cx, cy, H * .52); gl.addColorStop(0, rgba(A, .25 + .45 * V.bass)); gl.addColorStop(1, rgba(D, 0)); g.fillStyle = gl; g.fillRect(0, 0, W, H);
-  if (st === 'dj') { // three-band waveform, newest sound at the photo and travelling outwards
-    const step = 4, bw = 3, n = Math.ceil((W / 2) / step), h0 = half * amp; g.fillStyle = rgba(B, .16); g.fillRect(0, cy - .5, W, 1);
-    for (const [k, col, sc] of [[0, D, 1], [1, A, .72], [2, B, .42]]) { g.fillStyle = col; for (let i = 0; i < n; i++) { const q = V.hist[i]; if (!q) break; const h = clampH(Math.max(k ? 0 : 1.5, q[k] * h0 * sc)); if (h < 1) continue; g.fillRect(cx + i * step, cy - h, bw, 2 * h); g.fillRect(cx - i * step - bw, cy - h, bw, 2 * h); } }
-    for (let i = 0; i < n; i++) if (V.hist[i] && V.hist[i][3] && !(V.hist[i - 1] && V.hist[i - 1][3])) { g.fillStyle = rgba(B, .9); for (const x of [cx + i * step, cx - i * step - 2]) { g.fillRect(x, 0, 2, 9); g.fillRect(x, H - 9, 2, 9); } }
+  if (st === 'dj') { // three-band waveform on the round frame: newest sound at the top, travelling down both sides
+    const n = 96, rb = R0 + 5, room = Math.max(10, half - rb), at = (r, th) => [cx + r * Math.cos(th), cy + r * Math.sin(th)], th = (k, sd) => -Math.PI / 2 + sd * (k + .5) / n * Math.PI;
+    g.lineWidth = Math.max(1.6, Math.PI * rb / n * .68); g.lineCap = 'round';
+    for (const [k, col, sc] of [[0, D, 1], [1, A, .74], [2, B, .44]]) { g.strokeStyle = col; g.beginPath(); for (let q = 0; q < n; q++) { const v = V.hist[q]; if (!v) break; const h = Math.min(room, Math.max(k ? 0 : 3, v[k] * room * sc * amp)); if (h < 1) continue; for (const sd of [1, -1]) { const a = th(q, sd); g.moveTo(...at(rb, a)); g.lineTo(...at(rb + h, a)); } } g.stroke(); }
+    g.fillStyle = B; for (let q = 0; q < n; q++) if (V.hist[q] && V.hist[q][3] && !(V.hist[q - 1] && V.hist[q - 1][3])) for (const sd of [1, -1]) { const [x, y] = at(rb + room * .94, th(q, sd)); g.beginPath(); g.arc(x, y, Math.max(2, R0 / 34), 0, 7); g.fill(); }
   } else if (st === 'eq') { // LED columns with falling peak lights, bass beside the photo
     const cw = Math.max(9, Math.min(18, W / 60)), n = Math.ceil(W / 2 / cw), seg = 7, rows = Math.floor((H - 8) / seg);
     for (let i = 0; i < n; i++) { const k = Math.min(NB - 1, Math.floor(i / n * NB)), on = Math.round(Math.min(1, V.sm[k] * amp) * rows), pk = Math.round(Math.min(1, V.pk[k] * amp) * rows); for (const x of [cx + i * cw + 1, cx - (i + 1) * cw + 1]) for (let r = 0; r < rows; r++) { const y = H - 4 - (r + 1) * seg, u = r / rows; g.fillStyle = r < on ? (u > .75 ? B : u > .4 ? A : rgba(A, .75)) : r === pk && pk > 0 ? B : rgba(A, .07); g.fillRect(x, y, cw - 2, seg - 2); } }
