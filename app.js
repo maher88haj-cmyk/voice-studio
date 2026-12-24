@@ -26,7 +26,7 @@ const VFX = FX.filter(f => f !== 'reverb');
 const S = { scale: 'chromatic', tonic: 'auto', oct: 0, tanVol: -12, micId: '', latency: null, autoProf: true, upType: 'phone', countIn: true, showLad: true, autoFx: true, best: {}, bpm: 90, q: 'fast', uname: 'مهيار', look: {}, voice: null };
 function fxOf(k) { const p = PRESETS[k][1], f = { preset: k, on: {}, v: {}, speed: p.speed, orn: p.orn, eqStyle: p.eqStyle }; for (const x of VFX) { f.on[x] = p[x] > 0; f.v[x] = p[x] || PRESETS.natural[1][x] || .4; } return f; }
 try { const sv = JSON.parse(localStorage.getItem('vs-app') || 'null'); if (sv) for (const k in S) if (sv[k] !== undefined) S[k] = sv[k]; } catch (e) { /* storage blocked */ }
-S.look = Object.assign({ style: 'rings', shape: 'square', pal: 'violet', amp: 1, spin: .6, size: 1 }, S.look);
+S.look = Object.assign({ style: 'dj', shape: 'square', pal: 'violet', amp: 1, spin: .6, size: 1 }, S.look);
 if (!S.voice || !S.voice.on) S.voice = fxOf('hindi');
 if (S.uname === 'ماهر') S.uname = 'مهيار'; // name changed by the owner
 if (!SC[S.scale]) S.scale = 'chromatic';
@@ -79,7 +79,7 @@ let actx = null, bus = null, meter = null, songKey = null, lastTonic = null;
 function ctx() {
   if (!actx) {
     actx = new (window.AudioContext || window.webkitAudioContext)(); bus = actx.createGain(); const lim = actx.createDynamicsCompressor(); lim.threshold.value = -4; lim.knee.value = 3; lim.ratio.value = 16; lim.attack.value = .002; lim.release.value = .12;
-    meter = actx.createAnalyser(); meter.fftSize = 2048; meter.smoothingTimeConstant = .78; bus.connect(lim); lim.connect(meter); meter.connect(actx.destination);
+    meter = actx.createAnalyser(); meter.fftSize = 2048; meter.smoothingTimeConstant = .35; bus.connect(lim); lim.connect(meter); meter.connect(actx.destination);
   }
   if (actx.state === 'suspended') actx.resume(); return actx;
 }
