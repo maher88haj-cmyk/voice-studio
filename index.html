@@ -232,7 +232,7 @@
    <label class="f mt">التسجيلات اللي ترفعها مسجّلة بـ<select id="upType"><option value="phone">مايك الجوال</option><option value="wired">سماعة سلكية</option><option value="usb">مايك USB خارجي</option><option value="bt">سماعة بلوتوث</option></select></label>
   </div>
  </section>
- <p class="rights">© 2026 مهيار. جميع الحقوق محفوظة.</p>
+ <p class="rights">© 2026 مهيار. جميع الحقوق محفوظة. <small>نسخة 20</small></p>
 </main>
 
 <!-- TRANSPORT + TABS -->
@@ -271,6 +271,7 @@
  <div data-np="radio" hidden><form class="find" id="netRFind"><input type="search" id="netRQ" placeholder="اسم الإذاعة" aria-label="ابحث عن إذاعة" enterkeyhint="search"><button class="pri">ابحث</button></form><select id="netCountry" aria-label="الدولة"><option value="SA">السعودية</option><option value="AE">الإمارات</option><option value="KW">الكويت</option><option value="QA">قطر</option><option value="BH">البحرين</option><option value="OM">عُمان</option><option value="IQ">العراق</option><option value="YE">اليمن</option><option value="EG">مصر</option><option value="LB">لبنان</option><option value="SY">سوريا</option><option value="JO">الأردن</option><option value="MA">المغرب</option><option value="IN">الهند</option><option value="PK">باكستان</option><option value="TR">تركيا</option><option value="">كل الدول</option></select></div>
  <div class="status" id="netMsg" role="status"></div><div id="netList"></div>
 </dialog>
+<div id="newVer" role="status" hidden><span>فيه نسخة جديدة من البرنامج.</span><button class="pri" id="newVerGo">حدّث الحين</button></div>
 <dialog id="cutSheet"><form method="dialog"><button class="x" aria-label="إغلاق">✕</button></form>
  <h2>قص نغمة</h2><div class="row"><select id="cPick" class="grow" aria-label="اختر من أغانيك"></select><label class="btn">من جهازي<input type="file" id="cFile" accept="audio/*,video/*"></label></div>
  <div id="cBody" hidden><canvas id="cWave" aria-label="الأغنية كاملة، حرّك الدائرتين لبداية النغمة ونهايتها"></canvas>

@@ -14,7 +14,10 @@ if ('serviceWorker' in navigator && window.isSecureContext && !inFrame) {
   // The worker adds the headers that let stem separation use several CPU cores; one reload applies them.
   let used = false; for (const k of ['pointerdown', 'keydown', 'change']) addEventListener(k, () => { used = true; }, { capture: true, once: true }); // never reload over someone's work
   const again = () => { if (!used && !crossOriginIsolated && !recOn && !tracks.length && !sessionStorage.getItem('vs-iso')) { sessionStorage.setItem('vs-iso', '1'); location.reload(); } };
-  navigator.serviceWorker.register('sw.js').then(() => { if (navigator.serviceWorker.controller) again(); }).catch(() => {}); navigator.serviceWorker.addEventListener('controllerchange', again);
+  // a new version shows itself: at once when nothing has been touched, otherwise behind a button
+  let had = !!navigator.serviceWorker.controller; const fresh = () => { if (!had) { had = true; again(); return; } if (!used && !recOn && !tracks.length) location.reload(); else $('#newVer').hidden = false; };
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { if (navigator.serviceWorker.controller) again(); const look = () => { if (!document.hidden) r.update().catch(() => {}); }; document.addEventListener('visibilitychange', look); setInterval(look, 6e5); }).catch(() => {}); navigator.serviceWorker.addEventListener('controllerchange', fresh);
+  $('#newVerGo').onclick = () => { if (recOn || DJ.rec) { toast('وقّف التسجيل أول.'); return; } location.reload(); };
 }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 

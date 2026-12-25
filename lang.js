@@ -930,6 +930,10 @@ WAV أعلى جودة|WAV best quality
 أوحّد السرعة…|Matching the speed…
 أدمج…|Joining…
 انضافت لأغانيك.|Added to your songs.
+فيه نسخة جديدة من البرنامج.|A new version is ready.
+حدّث الحين|Update now
+وقّف التسجيل أول.|Stop recording first.
+نسخة {0}|Version {0}
 درجتي|My score
 نزلت بطاقة الدرجة في «التنزيلات».|The score card is saved in "Downloads".
 `;
