@@ -1,7 +1,7 @@
 // Offline support: try the network first (so updates arrive), fall back to the saved copy.
 // Also adds the two headers that allow multi-core audio separation on hosts that cannot set headers.
-const CACHE = 'voice-studio-v13';
-const SHELL = ['./', './index.html', './style.css', './lang.js', './app.js', './visual.js', './studio.js', './compose.js', './boot.js', './dj.js', './djcore.js', './net.js', './karaoke.js', './tools.js', './stretch.js', './deck-worklet.js', './engine.js', './make.js', './stems.js', './manifest.webmanifest', './photo.jpg', './icon-192.png', './icon-512.png', './icon-mask.png'];
+const CACHE = 'voice-studio-v14';
+const SHELL = ['./', './index.html', './style.css', './lang.js', './app.js', './visual.js', './studio.js', './compose.js', './boot.js', './dj.js', './djcore.js', './net.js', './karaoke.js', './align.js', './listen.js', './tools.js', './stretch.js', './deck-worklet.js', './engine.js', './make.js', './stems.js', './manifest.webmanifest', './photo.jpg', './icon-192.png', './icon-512.png', './icon-mask.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('voice-studio-') && k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
 const iso = r => { if (!r || r.type === 'opaque' || r.type === 'opaqueredirect' || r.status === 0) return r; const h = new Headers(r.headers); h.set('Cross-Origin-Opener-Policy', 'same-origin'); h.set('Cross-Origin-Embedder-Policy', 'credentialless'); return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h }); };

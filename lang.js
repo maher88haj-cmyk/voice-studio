@@ -743,6 +743,16 @@ WAV أعلى جودة|WAV best quality
 صوتك جاهز.|Your voice is ready.
 اعرضها بحروف إنجليزية|Show in English letters
 اعرضها بالحروف الهندية|Show in Hindi letters
+تعديلات اختيارية|Optional changes
+أجهّز أغنيتك…|Getting your song ready…
+ما لقيت كلمات لهذه الأغنية. تقدر تغني بدونها، أو تكتب اسمها الصحيح تحت.|No lyrics found for this song. You can sing without them, or type its correct name below.
+ما قدرت أجيب الكلمات. تأكد من النت، أو غنّ بدونها.|Couldn't get the lyrics. Check your internet, or sing without them.
+جاهزة! الكلمات راكبة على صوت المغني.|Ready! The lyrics follow the singer's voice.
+جاهزة، بس توقيت الكلمات تقريبي في هذه الأغنية.|Ready, but the lyrics timing is approximate for this song.
+جاهزة. الكلمات على توقيتها الأصلي.|Ready. The lyrics use their original timing.
+أحمّل ملف التزامن، أول مرة بس… {0} من {1} ميجا|Downloading the timing file, first time only… {0} of {1} MB
+أجهّز التزامن…|Getting the timing ready…
+أركّب الكلمات على صوت المغني… {0}٪|Placing the lyrics on the singer's voice… {0}%
 درجتي|My score
 نزلت بطاقة الدرجة في «التنزيلات».|The score card is saved in "Downloads".
 `;
@@ -754,7 +764,7 @@ const LX = { on: false, map: new Map(), pats: [], src: new WeakMap(), miss: new 
   const num = s => s.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٪/g, '%');
   const find = (s, deep) => { if (!ar.test(s)) return s; const hit = LX.map.get(s); if (hit !== undefined) return hit; if (s.includes(' ·')) return s.split(' ·').map(x => find(x.trim(), deep)).join(' · ').trimEnd(); for (const [re, e] of LX.pats) { const m = re.exec(s); if (m) return e.replace(/\{(\d)\}/g, (x, i) => { const v = m[+i + 1]; return deep < 2 ? find(v, deep + 1) : num(v); }); } const n = num(s); if (ar.test(n) && !deep) LX.miss.add(s); return n; };
   LX.tr = s => { if (!LX.on || typeof s !== 'string' || !ar.test(s)) return s; const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(s); return m[1] + find(m[2].replace(/\s+/g, ' '), 0) + m[3]; };
-  const ATT = ['aria-label', 'placeholder', 'title', 'label'], MINE = '#langBtn,#kSongs b,#kOld b,#kHits b,#kHits small,#kLines .r,#kSt,#kName,#djList b,#netList b,#netList small,#lyrBox,script,style,textarea', NAMES = '.trk .hd b,#songFileName,#pList b,#takes b,.dn,#netName'; // names: only our own default names change
+  const ATT = ['aria-label', 'placeholder', 'title', 'label'], MINE = '#langBtn,#kSongs b,#kOld b,#kHits b,#kHits small,#kLines .r,#kSt,#kSong,#kName,#djList b,#netList b,#netList small,#lyrBox,script,style,textarea', NAMES = '.trk .hd b,#songFileName,#pList b,#takes b,.dn,#netName'; // names: only our own default names change
   const put = (o, key, get, set, name) => { let r = LX.src.get(o); if (!r) LX.src.set(o, r = {}); const v = get(), c = r[key]; if (!c || v !== c.out) r[key] = { ar: v, out: v }; const q = r[key], t = LX.on ? LX.tr(q.ar) : q.ar, w = name && ar.test(t) ? q.ar : t; q.out = w; if (w !== v) set(w); };
   const text = n => { if (n.parentElement && !n.parentElement.closest(MINE)) put(n, 't', () => n.data, v => { n.data = v; }, n.parentElement && n.parentElement.closest(NAMES)); };
   const attrs = e => { if (e.id !== 'langBtn') for (const a of ATT) if (e.hasAttribute(a)) put(e, a, () => e.getAttribute(a), v => e.setAttribute(a, v)); };

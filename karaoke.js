@@ -13,7 +13,7 @@ async function karPick(buf, name, artist) {
   clearTimeout(saveT); if (tracks.length) await saveProj().catch(() => {}); newProj(); proj.name = name; projLabel();
   proj.kar = { title: name, artist: artist || '', lines: [], off: 0, key: 0, segs: [], guide: null, score: null }; K.orig = { music: buf, vox: null }; K.segs = []; K.file = null;
   addSong({ name: 'الموسيقى', raw: buf, role: 'music' }); if (location.hash !== '#sing') location.hash = '#sing'; kStep('prep'); say('');
-  const m = mono(buf).getChannelData(0).slice(), id = proj.id; run({ job: 'key', x: m }, [m.buffer]).then(r => { if (proj.id === id) { songKey = r.key.t; tanBuf = null; buildNotes(); changed(); } }).catch(() => {}); kFind(true);
+  const m = mono(buf).getChannelData(0).slice(), id = proj.id; run({ job: 'key', x: m }, [m.buffer]).then(r => { if (proj.id === id) { songKey = r.key.t; tanBuf = null; buildNotes(); changed(); } }).catch(() => {}); kAuto();
 }
 $('#kFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) try { await karPick(await readFile(f), base(f), ''); } catch (err) { say(err.message, 'err'); } };
 async function kList() {
@@ -26,7 +26,7 @@ function kOpen() { const m = role('music'), v = role('vox'); K.orig = { music: m
 
 // ---------- 2. prepare ----------
 function kPrep() {
-  const k = kar(); if (!k) { kStep('pick'); return; } $('#kTitle').value = k.title; $('#kArtist').value = k.artist; $('#kKey').textContent = (k.key > 0 ? '+' : '') + k.key; $('#kOff').value = k.off; $('#kOffV').textContent = k.off.toFixed(1) + ' ث';
+  const k = kar(); if (!k) { kStep('pick'); return; } $('#kTitle').value = $('#kSong').textContent = k.title; $('#kArtist').value = k.artist; $('#kKey').textContent = (k.key > 0 ? '+' : '') + k.key; $('#kOff').value = k.off; $('#kOffV').textContent = k.off.toFixed(1) + ' ث';
   const v = role('vox'); $('#kStem').hidden = !!v; $('#kStemNote').textContent = v ? (kar().guide ? 'صوت المغني انشال، وتطلع لك نغمته وأنت تغني.' : 'صوت المغني انشال.') : 'تطلع لك الموسيقى لحالها، ونغمة المغني على الشاشة، والدرجة تصير أدق. أول مرة يحمّل ٧٩ ميجا.'; $('#kHelpL').hidden = !v; if (v) $('#kHelp').checked = !v.mute;
   const n = k.lines.length; $('#kLyrNote').textContent = !n ? 'ما فيه كلمات للحين.' : kSynced() ? `الكلمات جاهزة ومتزامنة، ${n} سطر.` : `الكلمات جاهزة بس مو متزامنة، ${n} سطر.`; $('#kOffL').hidden = !kSynced(); $('#kSync').hidden = !n || kSynced(); $('#kResync').hidden = !kSynced(); const hi = k.lines.some(l => l.o != null); $('#kHindi').hidden = !hi; $('#kHindi').textContent = k.hindi ? 'اعرضها بحروف إنجليزية' : 'اعرضها بالحروف الهندية'; $('#kText').value = k.lines.map(l => l.x).join('\n');
 }
@@ -37,32 +37,6 @@ $('#kBack').onclick = () => { if (!K.busy) { halt(); say(''); kStep('pick'); } }
 const clean1 = s => s.replace(/\.(mp3|m4a|wav)$/i, '').replace(/[([{][^)\]}]*[)\]}]/g, ' ').replace(/official|lyrics?|video|audio|\bhd\b|\bhq\b|\b\d{3}k(bps)?\b|حصري[اًا]*|كلمات/gi, ' ').replace(/^\s*\d+[\s._-]+/, '').replace(/[_|]+/g, ' ').replace(/\s+/g, ' ').trim();
 function parseLrc(s) { const o = []; for (const l of String(s).split(/\r?\n/)) { const ts = [...l.matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)], x = l.replace(/\[[^\]]*\]/g, '').replace(/<\d+:[^>]*>/g, '').trim(); for (const m of ts) if (x) o.push({ t: +m[1] * 60 + +m[2].replace(':', '.'), x: x.slice(0, 200) }); } return o.sort((a, b) => a.t - b.t).slice(0, 400); }
 const parsePlain = s => String(s).split(/\r?\n/).map(x => x.trim()).filter(Boolean).slice(0, 400).map(x => ({ t: null, x: x.slice(0, 200) }));
-// Hindi (and Punjabi) lyrics written in English letters, the way singers type them: तुम ही हो → tum hi ho
-const RO_C = { 'क': 'k', 'ख': 'kh', 'ग': 'g', 'घ': 'gh', 'ङ': 'n', 'च': 'ch', 'छ': 'chh', 'ज': 'j', 'झ': 'jh', 'ञ': 'n', 'ट': 't', 'ठ': 'th', 'ड': 'd', 'ढ': 'dh', 'ण': 'n', 'त': 't', 'थ': 'th', 'द': 'd', 'ध': 'dh', 'न': 'n', 'प': 'p', 'फ': 'ph', 'ब': 'b', 'भ': 'bh', 'म': 'm', 'य': 'y', 'र': 'r', 'ल': 'l', 'ळ': 'l', 'व': 'v', 'श': 'sh', 'ष': 'sh', 'स': 's', 'ह': 'h' };
-const RO_N = { 'क': 'q', 'ज': 'z', 'फ': 'f' }, RO_M = { 'ा': 'aa', 'ि': 'i', 'ी': 'ee', 'ु': 'u', 'ू': 'oo', 'ृ': 'ri', 'े': 'e', 'ै': 'ai', 'ो': 'o', 'ौ': 'au', 'ॉ': 'o', 'ॅ': 'e', 'ॆ': 'e', 'ॊ': 'o' }, RO_V = { 'अ': 'a', 'आ': 'aa', 'इ': 'i', 'ई': 'ee', 'उ': 'u', 'ऊ': 'oo', 'ऋ': 'ri', 'ए': 'e', 'ऐ': 'ai', 'ओ': 'o', 'औ': 'au', 'ऑ': 'o', 'ऍ': 'e' };
-const RO_X = Object.fromEntries('वह woh,वो woh,हम hum,हमको humko,हमने humne,हमसे humse,हमें humein,हमारा humaara,हमारी humaari,हमारे humaare,हमसफ़र humsafar,हमसफर humsafar,हमदम humdum,हरदम hardam,सनम sanam,क्यों kyun,क्यूँ kyun,क्यूं kyun,यूँ yun,यूं yun,तूने tune,मैंने maine,बेवफ़ा bewafa,बेवफा bewafa,धड़कनें dhadkanein,धड़कनों dhadkanon,दुःख dukh,ॐ om,सफर safar,नजर nazar,जिंदगी zindagi,ज़िन्दगी zindagi,जिन्दगी zindagi,ज्यादा zyaada,जरा zara,फासले faasle,फना fana,मुलाकात mulaaqaat,ज़मीं zameen,जमीं zameen,केसरिया kesariya,फ़िक्र fikr,फिक्र fikr,ज़िक्र zikr,जिक्र zikr,सब्र sabr,उम्र umr,क़ब्र qabr,कब्र qabr,क़द्र qadr,कद्र qadr'.split(',').map(p => { const [a, b] = p.split(' '); return [a.normalize('NFD'), b]; }));
-function roWord(w) {
-  if (RO_X[w]) return RO_X[w]; const u = []; // units: c = consonants, v = vowel, d = plain "a" that may be silent, n = nasal
-  for (let i = 0; i < w.length; i++) {
-    const c = w[i], p = u[u.length - 1]; if (RO_C[c]) { let r = RO_C[c]; if (w[i + 1] === '़') { r = RO_N[c] || r; i++; } if (c === 'ज' && w[i + 1] === '्' && w[i + 2] === 'ञ') { r = 'gy'; i += 2; } if (p && p.h) { p.c += r; p.k++; p.h = false; p.z = c; } else u.push({ c: r, k: 1, v: 'a', d: true, z: c }); }
-    else if (RO_V[c]) u.push({ c: '', k: 0, v: RO_V[c], z: '' }); else if (!p) continue; else if (RO_M[c]) { p.v = RO_M[c]; p.d = false; } else if (c === '्') p.h = true; else if (c === 'ं' || c === 'ँ') p.n = true;
-  }
-  const L = u.length - 1; if (L < 0) return ''; const e = u[L]; if (e.h) { e.v = ''; e.d = false; } if (L && e.d && !e.n && !(e.k > 1 && 'यरवन'.includes(e.z)) && !(e.z === 'य' && /^(i|ee)$/.test(u[L - 1].v))) e.v = '';
-  for (let i = L - 1; i > 0; i--) { const a = u[i], b = u[i + 1], p = u[i - 1]; if (a.d && a.k === 1 && !a.n && p.v && !p.n && b.k === 1 && b.v) a.v = ''; }
-  let o = ''; u.forEach((x, i) => {
-    const last = i === L, p = u[i - 1], b = u[i + 1]; let c = x.c, v = x.v; if (c.endsWith('v') && /^aa?$/.test(v)) c = c.slice(0, -1) + 'w'; if (last && c === 'chh' && !v) c = 'ch';
-    if (!x.k && p && ((/^e/.test(v) && /^(a|aa|i|o)$/.test(p.v) && !(v === 'ee' && p.v === 'o')))) c = 'y';
-    if (v === 'a' && b && b.z === 'ह' && b.k === 1 && b.d && (i + 1 < L || !i)) v = 'e';
-    if (!x.k && p) { if (v === 'oo') v = 'u'; else if (v === 'aa' && p.v === 'u') v = 'a'; }
-    if (last && x.k) v = x.n ? { ee: 'i', e: 'ei' }[v] || v : { aa: 'a', ee: 'i', oo: 'u' }[v] || v; else if (last && v !== 'aa') v = x.n && v === 'e' ? 'ei' : { ee: 'i', oo: 'u' }[v] || v;
-    o += c + v + (x.n ? (b && /^[pbm]/.test(b.c) ? 'm' : 'n') : '');
-  }); return o.replace(/chchh/g, 'chh').replace(/chch/g, 'cch').replace(/shsh/g, 'ssh');
-}
-const HINDI = /[\u0900-\u097f\u0a00-\u0a7f]/;
-function roman(s) {
-  if (!HINDI.test(s)) return s; s = s.normalize('NFD').replace(/[\u200b-\u200d\u0a71]/g, '').replace(/\u0a70/g, 'ं').replace(/[\u0a01-\u0a6f]/g, c => String.fromCharCode(c.charCodeAt(0) - 256)).replace(/[।॥]/g, '').replace(/[०-९]/g, c => c.charCodeAt(0) - 0x966);
-  return s.replace(/[\u0900-\u097f]+/g, roWord).replace(/\s+/g, ' ').trim().replace(/^[^a-z]*[a-z]/, c => c.toUpperCase());
-}
 // x is what the singer sees, o keeps the original Hindi letters
 function kScript(k) { for (const l of k.lines) { if (l.o == null && HINDI.test(l.x)) l.o = l.x; if (l.o != null) l.x = k.hindi ? l.o : roman(l.o); } }
 function kSet(lines) { kar().lines = lines; kScript(kar()); proj.lyrics = lines.map(l => l.x).join('\n'); lyrLoad(); changed(); kPrep(); }
@@ -74,28 +48,55 @@ async function kLook(k) {
   }
   if (!met && bad) throw bad; return [];
 }
+async function kTake(sets) { // lyrics chosen or typed by hand are placed on the voice too
+  const k = kar(), was = K.busy; if (!K.orig.vox || was) { k.off = 0; k.auto = 0; kSet(sets[0].lines); return; } kBusy(true); try { await kPlace(sets, k); if (proj.kar === k) say(k.auto === 2 ? 'جاهزة! الكلمات راكبة على صوت المغني.' : 'جاهزة، بس توقيت الكلمات تقريبي في هذه الأغنية.', 'ok'); } finally { kBusy(false); if (K.step === 'prep') kPrep(); }
+}
 async function kFind(auto) {
   const k = kar(), me = ++K.req, q = clean1(k.title), box = $('#kHits'), D = K.orig.music ? K.orig.music.duration : 0; box.replaceChildren(); if (!q) return; $('#kFindMsg').textContent = 'أدوّر على الكلمات…';
   try {
     const r = (await kLook(k)).sort((a, b) => !!b.syncedLyrics - !!a.syncedLyrics || Math.abs(a.duration - D) - Math.abs(b.duration - D)).slice(0, 8);
-    if (me !== K.req || proj.kar !== k) return; const use = x => { kSet(x.syncedLyrics ? parseLrc(x.syncedLyrics) : parsePlain(x.plainLyrics)); $('#kFindMsg').textContent = ''; box.replaceChildren(); };
+    if (me !== K.req || proj.kar !== k) return; const use = async x => { $('#kFindMsg').textContent = ''; box.replaceChildren(); await kTake([{ near: !!x.syncedLyrics && Math.abs(x.duration - D) < 3, lines: linesOf(x) }]); };
     if (auto && r[0] && r[0].syncedLyrics && Math.abs(r[0].duration - D) < 3) { use(r[0]); return; }
     $('#kFindMsg').textContent = r.length ? 'اختر أغنيتك. الأقرب لطول ملفك أول:' : 'ما لقيت كلمات بهذا الاسم. عدّل الاسم فوق، أو ألصق الكلمات بنفسك.';
     box.replaceChildren(...r.map(x => { const d = document.createElement('div'); d.className = 'song net'; d.innerHTML = '<div class="si"><b dir="auto"></b><small dir="auto"></small></div><button>اختر</button>'; d.querySelector('b').textContent = roman(x.trackName); d.querySelector('small').textContent = `${fmt(x.duration)} · ${x.artistName}`; if (x.syncedLyrics) { const s = document.createElement('span'); s.className = 'badge'; s.textContent = 'متزامنة'; d.querySelector('button').before(s); } d.querySelector('button').onclick = () => use(x); return d; }));
   } catch (e) { if (me === K.req) $('#kFindMsg').textContent = NOFF; }
 }
 $('#kHindi').onclick = () => { const k = kar(); k.hindi = !k.hindi; kSet(k.lines); };
-$('#kFind').onclick = () => kFind(false); $('#kUse').onclick = () => { const s = $('#kText').value, l = parseLrc(s), o = kar().lines; if (l.length) { kSet(l); return; } const n = parsePlain(s); if (kSynced() && n.length === o.length) n.forEach((x, i) => { x.t = o[i].t; }); n.forEach((x, i) => { if (o[i] && o[i].x === x.x && o[i].o != null) x.o = o[i].o; }); kSet(n); toast('انحفظت الكلمات.'); };
+$('#kFind').onclick = () => kFind(false); $('#kUse').onclick = () => { const s = $('#kText').value, l = parseLrc(s), o = kar().lines; if (l.length) { kTake([{ near: true, lines: l }]); return; } const n = parsePlain(s); if (kSynced() && n.length === o.length) n.forEach((x, i) => { x.t = o[i].t; }); n.forEach((x, i) => { if (o[i] && o[i].x === x.x && o[i].o != null) x.o = o[i].o; }); if (n.length > 1 && n[0].t == null && K.orig.vox) { kTake([{ near: false, lines: n }]); return; } kSet(n); toast('انحفظت الكلمات.'); };
 $('#kSync').onclick = $('#kResync').onclick = () => kStage('sync');
 // singer removal, melody guide and key
-$('#kStem').onclick = async () => {
-  if (stemW) { say('فيه أغنية ثانية تنفصل الحين. انتظرها تخلص.', 'err'); return; } const id = proj.id; halt(); kBusy(true); $('#kStemStop').hidden = false;
+// everything a picked song needs, in one go: lyrics, music without the singer, and every line on the singer's own time
+let earW = null, earN = 0;
+function ear(m, tx) {
+  if (!earW) earW = new Worker('listen.js'); const n = ++earN; return new Promise((res, rej) => { earW.onmessage = e => { const d = e.data; if (d.type === 'p') { if (K.busy) say(d.msg, 'busy'); return; } if (d.n !== n) return; d.type === 'err' ? rej(new Error(d.msg)) : res(d); }; earW.onerror = () => { earW.terminate(); earW = null; rej(new Error('worker')); }; earW.postMessage({ ...m, n }, tx || []); });
+}
+const linesOf = x => x.syncedLyrics ? parseLrc(x.syncedLyrics) : parsePlain(x.plainLyrics);
+async function kFit(sets) { // sets: [{ lines, near }] ; returns the best one with its new times
+  const vox = K.orig.vox; sets = sets.filter(s => s.lines.length > 1); if (!vox || !sets.length) return null; const id = proj.id + ':' + vox.length, m = { id, sets: sets.map(s => ({ near: s.near, lines: s.lines.map(l => ({ t: l.t, x: l.o || l.x })) })) };
+  let r = await ear(m); if (r.type === 'need') { const n = Math.ceil(vox.duration * 16000), o = new OfflineAudioContext(1, n, 16000), s = o.createBufferSource(); s.buffer = mono(vox); s.connect(o.destination); s.start(); const x = (await o.startRendering()).getChannelData(0).slice(); r = await ear({ ...m, x }, [x.buffer]); }
+  return { sure: r.sure, lines: sets[r.i].lines.map((l, i) => ({ ...l, t: Math.max(0, Math.round(r.t[i] * 100) / 100) })) };
+}
+async function kPlace(sets, k) { // puts lyrics on the voice; without a voice they stay as they came
+  let r = null; if (K.orig.vox) try { r = await kFit(sets); } catch (e) { console.warn('timing', e.message); } if (proj.kar !== k) return null; if (!r && !sets.length) return null; const near = sets.find(s => s.near) || sets[0]; k.off = 0; k.auto = r ? (r.sure ? 2 : 1) : 0; kSet(r ? r.lines : near.lines); return r;
+}
+async function kAuto() {
+  const k = kar(), D = K.orig.music.duration, look = kLook(k).catch(() => null); K.auto = true; say('أجهّز أغنيتك…', 'busy'); const cut = await kSplit(); K.auto = false; if (proj.kar !== k) return; const hits = await look; if (proj.kar !== k) return; kBusy(true);
   try {
-    const [L, R] = stereo(K.orig.music), r = await separate(L, R, 2); if (proj.id !== id) return; const by = n => r.stems.find(s => s.name === n), m = by('music'), v = by('vocals'); K.orig = { music: mkBuf([m.L, m.R]), vox: mkBuf([v.L, v.R]) };
+    const near = x => Math.abs(x.duration - D) < 3, L = (hits || []).filter(x => x.syncedLyrics).sort((a, b) => Math.abs(a.duration - D) - Math.abs(b.duration - D)).slice(0, 5), S = (L.length ? L : (hits || []).slice(0, 2)).map(x => ({ near: near(x) && !!x.syncedLyrics, lines: linesOf(x) })).filter(s => s.lines.length > 1);
+    if (S.length) await kPlace(S, k); if (proj.kar !== k) return; const voice = !!K.orig.vox;
+    if (!S.length) { say(hits ? 'ما لقيت كلمات لهذه الأغنية. تقدر تغني بدونها، أو تكتب اسمها الصحيح تحت.' : 'ما قدرت أجيب الكلمات. تأكد من النت، أو غنّ بدونها.', 'err'); $('#kMore').open = true; }
+    else if (k.auto === 2) say('جاهزة! الكلمات راكبة على صوت المغني.', 'ok'); else say(voice ? 'جاهزة، بس توقيت الكلمات تقريبي في هذه الأغنية.' : cut || 'جاهزة. الكلمات على توقيتها الأصلي.', voice || !cut ? 'ok' : 'err');
+  } finally { if (proj.kar === k) { kBusy(false); if (K.step === 'prep') kPrep(); } }
+}
+$('#kStem').onclick = async () => { const bad = await kSplit(); if (bad || !kar() || !kar().lines.length) return; kBusy(true); const k = kar(); await kPlace([{ near: true, lines: k.lines }], k); kBusy(false); say('جاهزة! الكلمات راكبة على صوت المغني.', 'ok'); if (K.step === 'prep') kPrep(); };
+async function kSplit() { // returns a message when it did not work
+  let bad = ''; if (stemW) { say('فيه أغنية ثانية تنفصل الحين. انتظرها تخلص.', 'err'); return 'فيه أغنية ثانية تنفصل الحين. انتظرها تخلص.'; } const id = proj.id; halt(); kBusy(true); $('#kStemStop').hidden = false;
+  try {
+    const [L, R] = stereo(K.orig.music), r = await separate(L, R, 2); if (proj.id !== id) return 'x'; const by = n => r.stems.find(s => s.name === n), m = by('music'), v = by('vocals'); K.orig = { music: mkBuf([m.L, m.R]), vox: mkBuf([v.L, v.R]) };
     const x = mono(K.orig.vox).getChannelData(0).slice(), n = x.length; say('أطلّع نغمة المغني…', 'busy'); const g = await run({ job: 'hum', x }, [x.buffer]); kar().guide = packGuide(g.tr, n / SR); kar().segs = K.segs = toSegs(g.tr, n / SR); const clear = K.segs.reduce((a, s) => a + s.t1 - s.t0, 0) > Math.max(3, n / SR * .04); if (!clear) { kar().guide = null; kar().segs = K.segs = []; }
-    const mt = role('music'); mt.raw = K.orig.music; addTrack({ name: 'صوت المغني', kind: 'stem', col: COL.vocals, raw: K.orig.vox, mute: true, vol: -16, isSong: true, role: 'vox' }); if (kar().key) await kApplyKey(); say(clear ? 'جاهزة. البس السماعة وابدأ الغناء.' : 'انشال الصوت، بس ما لقيت نغمة واضحة للمغني. الدرجة بتقيس ثبات نغمتك.', 'ok'); changed(true);
-  } catch (e) { say(e.message, 'err'); } $('#kStemStop').hidden = true; kBusy(false); if (K.step === 'prep') kPrep();
-};
+    const mt = role('music'); mt.raw = K.orig.music; addTrack({ name: 'صوت المغني', kind: 'stem', col: COL.vocals, raw: K.orig.vox, mute: true, vol: -16, isSong: true, role: 'vox' }); if (kar().key) await kApplyKey(); if (!K.auto) say(clear ? 'جاهزة. البس السماعة وابدأ الغناء.' : 'انشال الصوت، بس ما لقيت نغمة واضحة للمغني. الدرجة بتقيس ثبات نغمتك.', 'ok'); changed(true);
+  } catch (e) { bad = e.message; say(bad, 'err'); } $('#kStemStop').hidden = true; kBusy(false); if (K.step === 'prep') kPrep(); return bad;
+}
 $('#kStemStop').onclick = () => { const b = $('#stemStop'); if (!b.hidden) b.click(); };
 function packGuide(tr, dur) { const n = tr.semis.length, s = new Int16Array(n); for (let i = 0; i < n; i++) s[i] = tr.voiced[i] && !isNaN(tr.semis[i]) ? Math.round(tr.semis[i] * 100) : -1; return { dt: dur / Math.max(1, n - 1), s }; }
 function toSegs(tr, dur) {
