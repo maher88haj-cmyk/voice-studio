@@ -755,6 +755,16 @@ WAV أعلى جودة|WAV best quality
 أجهّز التزامن…|Getting the timing ready…
 أركّب الكلمات على صوت المغني… {0}٪|Placing the lyrics on the singer's voice… {0}%
 © 2026 مهيار. جميع الحقوق محفوظة.|© 2026 Mahyar. All rights reserved.
+لونين|Two colors
+ملوّنة|Rainbow
+اللون الأول|First color
+اللون الثاني|Second color
+لونين 1|Two colors 1
+لونين 2|Two colors 2
+لونين 3|Two colors 3
+لونين 4|Two colors 4
+لونين 5|Two colors 5
+لونين 6|Two colors 6
 درجتي|My score
 نزلت بطاقة الدرجة في «التنزيلات».|The score card is saved in "Downloads".
 `;

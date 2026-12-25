@@ -14,7 +14,9 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<nav class="apps" aria-label="البرنامج"><a href="#dj">دي جي مهيار</a><a href="#home">ستيديو مهيار</a><a href="#sing">كاريوكي</a><button id="langBtn" type="button" lang="en" aria-label="English">EN</button></nav>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></symbol><symbol id="i-studio" viewBox="0 0 24 24"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></symbol><symbol id="i-dj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 6a6 6 0 0 1 6 6"/></symbol><symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol><symbol id="i-note" viewBox="0 0 24 24"><circle cx="7" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path d="M10 18V6l10-2v12"/></symbol><symbol id="i-scale" viewBox="0 0 24 24"><path d="M3 19h4v-4h4v-4h4V7h6"/></symbol><symbol id="i-phones" viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></symbol><symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 5 4 9l4 4M4 9h10a5 5 0 0 1 0 10h-4"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></symbol><symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-4 3 2 4-4 5 5"/></symbol><symbol id="i-tune" viewBox="0 0 24 24"><path d="M5 4v8M5 16v4M12 4v3M12 11v9M19 4v10M19 18v2M3 14h4M10 9h4M17 16h4"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path class="fl" d="M8 5v14l11-7z"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><path class="fl" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></symbol><symbol id="i-start" viewBox="0 0 24 24"><path class="fl" d="M19 5v14L8 12zM5 5h2.4v14H5z"/></symbol></svg>
+<nav class="apps" aria-label="البرنامج"><div class="brand"><img id="brandPic" src="photo.jpg" alt=""><b id="brandName"></b></div><a href="#dj"><svg class="i" aria-hidden="true"><use href="#i-dj"/></svg><span>دي جي مهيار</span></a><a href="#home"><svg class="i" aria-hidden="true"><use href="#i-studio"/></svg><span>ستيديو مهيار</span></a><a href="#sing"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg><span>كاريوكي</span></a><button id="langBtn" type="button" lang="en" aria-label="English">EN</button></nav>
+<nav class="tabs" aria-label="الأقسام"><a href="#home" data-tab="home"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg><span>الرئيسية</span></a><a href="#studio" data-tab="studio"><svg class="i" aria-hidden="true"><use href="#i-studio"/></svg><span>الاستوديو</span></a><a href="#compose" data-tab="compose"><svg class="i" aria-hidden="true"><use href="#i-note"/></svg><span>لحّن</span></a><a href="#practice" data-tab="practice"><svg class="i" aria-hidden="true"><use href="#i-scale"/></svg><span>تمرين</span></a><a href="#devices" data-tab="devices"><svg class="i" aria-hidden="true"><use href="#i-phones"/></svg><span>الأجهزة</span></a></nav>
 <main>
  <div class="card" id="netPlay" hidden><div class="nh"><div class="si"><b id="netName" dir="auto"></b><small id="netNote"></small></div><a class="btn" id="netOpen" target="_blank" rel="noopener">افتحه في موقعه</a><button id="netStop" class="danger">وقّف</button></div><div id="netBox"></div><label class="kn"><span>الصوت</span><input type="range" id="netVol" min="0" max="1" step="0.02"></label></div>
  <!-- DJ -->
@@ -22,6 +24,7 @@
   <canvas id="djWave" aria-label="موجة الأغنيتين، والخط الأحمر مكان التشغيل"></canvas>
   <div class="status" id="djMsg" role="status"></div>
   <div class="decks"><div class="deck" id="dkA"></div><div class="deck" id="dkB"></div></div>
+  <div class="djmid">
   <div class="xfr"><b>A</b><input type="range" id="xf" min="0" max="1" step="0.01" value="0.5" aria-label="النقل بين A و B"><b>B</b></div>
   <div class="seg five" id="djSeg"><button data-t="mix" class="on">المكسر</button><button data-t="loop">لوب</button><button data-t="fx">مؤثرات</button><button data-t="pads">أصوات</button><button data-t="rec">مايك وتسجيل</button></div>
   <div class="card" data-dt="mix"><div class="duo"><div id="mxA"></div><div id="mxB"></div></div></div>
@@ -34,7 +37,8 @@
    <label class="chk"><input type="checkbox" id="mDuck">وطّي الأغنية لحالها لما أتكلم</label>
    <h3 class="mt">التسجيل</h3><div class="row"><select id="recHow" class="grow" aria-label="وش أسجّل"><option value="mix">المكس كامل مع صوتي</option><option value="mic">صوتي لحاله</option><option value="both">الاثنين في ملفين</option></select><button class="pri" id="djRec">ابدأ التسجيل</button><b id="djRecT"></b></div><div id="takes"></div>
   </div>
-  <div class="card"><header class="ph"><h2>أغانيك</h2><div class="row"><button data-net>أغاني من النت</button><label class="btn pri">أضف أغاني<input type="file" id="djFiles" accept="audio/*,video/*" multiple></label></div></header>
+  </div>
+  <div class="card djlib"><header class="ph"><h2>أغانيك</h2><div class="row"><button data-net><svg class="i" aria-hidden="true"><use href="#i-globe"/></svg>أغاني من النت</button><label class="btn pri"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>أضف أغاني<input type="file" id="djFiles" accept="audio/*,video/*" multiple></label></div></header>
    <p class="mut" id="djEmpty">أضف أغاني من جهازك أو من النت. البرنامج يحسب سرعة كل أغنية ومفتاحها، ويقدر يشغّلها ورا بعض بدون قطع.</p>
    <div class="row" id="amRow" hidden><button class="pri" id="amBtn"></button><label class="kn"><span>مدة الدمج</span><select id="amLen"><option value="4">٤ ثواني</option><option value="8" selected>٨ ثواني</option><option value="16">١٦ ثانية</option></select></label><label class="chk"><input type="checkbox" id="amLoop">كرّر القائمة</label></div>
    <div id="djList"></div></div>
@@ -43,8 +47,8 @@
  <section class="tab" id="sing">
   <div class="status" id="kMsg" role="status"></div>
   <div data-k="pick" class="kcol">
-   <header><h1>وش بتغني اليوم؟</h1><p class="mut">اختر أغنية، وتطلع لك كلماتها ونغمتها وأنت تغني، وبعدها درجتك.</p></header>
-   <div class="kpick"><label class="btn pri">أغنية من جهازك<input type="file" id="kFile" accept="audio/*,video/*"></label><button data-net>أغاني من النت</button></div>
+   <div class="card khero"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg><header><h1>وش بتغني اليوم؟</h1><p class="mut">اختر أغنية، وتطلع لك كلماتها ونغمتها وأنت تغني، وبعدها درجتك.</p></header>
+   <div class="kpick"><label class="btn pri"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>أغنية من جهازك<input type="file" id="kFile" accept="audio/*,video/*"></label><button data-net><svg class="i" aria-hidden="true"><use href="#i-globe"/></svg>أغاني من النت</button></div></div>
    <div class="card" id="kMine" hidden><h2>أغانيك</h2><div id="kSongs"></div></div>
    <div class="card" id="kPast" hidden><h2>أغانيك المجهّزة</h2><div id="kOld"></div></div>
   </div>
@@ -67,7 +71,7 @@
    <div class="card kres"><h2 id="kName" dir="auto"></h2><div class="kbig" id="kTotal"></div><div class="kstars" id="kStars" role="img"></div><p id="kSay"></p>
     <div class="kbar"><span id="kPl"></span><meter id="kP" min="0" max="100"></meter><span id="kPv"></span></div><div class="kbar"><span id="kTl"></span><meter id="kT" min="0" max="100"></meter><span id="kTv"></span></div>
     <p class="mut" id="kNote">الدرجة تقيس ثبات نغمتك بس. عشان تقارنك بالمغني، لازم ينشال صوته من «جهّز أغنيتك» وتكون نغمته واضحة.</p></div>
-   <div class="card"><div class="bar"><button class="play" id="kPlay" aria-label="تشغيل">▶</button><input type="range" id="kSeek" min="0" max="1000" value="0" aria-label="الموضع"><span id="kTime">0:00</span></div>
+   <div class="card"><div class="bar"><button class="play" id="kPlay" aria-label="تشغيل"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button><input type="range" id="kSeek" min="0" max="1000" value="0" aria-label="الموضع"><span id="kTime">0:00</span></div>
     <h3 class="mt">شكل صوتك</h3><div class="chips" id="kFx"></div>
     <label class="kn"><span>صوتي</span><input type="range" id="kVm" min="-24" max="9" step="1"></label><label class="kn"><span>الموسيقى</span><input type="range" id="kVs" min="-30" max="6" step="1"></label><div class="sl"><span>قدّم صوتي أو أخّره</span><output id="kNgV"></output><input type="range" id="kNg" min="-0.5" max="0.5" step="0.01" value="0" aria-label="قدّم صوتي أو أخّره"></div></div>
    <div class="kpick"><button class="pri" id="kShare">شارك الأغنية</button><button id="kSave">نزّل MP3</button><button id="kCard">بطاقة الدرجة</button><button id="kAgain">أعد الغناء</button><button id="kDuet">غنّ صوت ثاني معه</button><button id="kEditB">غيّر الكلمات أو الطبقة</button><button id="kStudio">افتحها في الستيديو</button><button id="kNew">أغنية ثانية</button></div>
@@ -77,39 +81,40 @@
  <section class="tab" id="home">
   <div class="stage">
    <canvas id="orb" aria-label="صورتك والموجة الصوتية حولها"></canvas>
-   <h1 id="hello"></h1>
-   <p class="mut" id="sub">سجّل أو شغّل أغنية، والموجة تتحرك مع الصوت.</p>
+   <div class="hero"><div><h1 id="hello"></h1>
+   <p class="mut" id="sub">سجّل أو شغّل أغنية، والموجة تتحرك مع الصوت.</p></div>
    <div class="chips mid" id="vizChips" role="group" aria-label="شكل الموجة"></div>
-   <div class="row mid"><button id="lookBtn">غيّر الصورة والألوان</button><button id="installBtn" class="pri" hidden>ثبّت التطبيق</button></div>
+   <div class="row mid"><button id="lookBtn"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg>غيّر الصورة والألوان</button><button id="installBtn" class="pri" hidden><svg class="i" aria-hidden="true"><use href="#i-down"/></svg>ثبّت التطبيق</button></div></div>
   </div>
   <div class="fig mini" id="miniWrap" hidden><canvas id="ladder2" aria-label="مؤشر صوتك على السلم أثناء التسجيل"></canvas></div>
   <div class="quick">
-   <a class="btn" href="#sing"><b>كاريوكي</b><span>كلمات متحركة ودرجة على غنائك</span></a>
-   <button data-act="song"><b>غنّ أغنية</b><span>ارفعها وشيل صوت المغني</span></button>
-   <a class="btn" href="#compose"><b>لحّن أغنيتك</b><span>دندن، والبرنامج يعزف</span></a>
-   <a class="btn" href="#practice"><b>تمرّن على السلم</b><span>شوف وين صوتك من النوتة</span></a>
-   <button data-net><b>أغاني من النت</b><span>أغاني مجانية، وراديو، ويوتيوب</span></button>
-   <button data-act="proj"><b>مشاريعي</b><span id="projName">مشروع جديد</span></button>
+   <a class="btn" href="#sing"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg><b>كاريوكي</b><span>كلمات متحركة ودرجة على غنائك</span></a>
+   <button data-act="song"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg><b>غنّ أغنية</b><span>ارفعها وشيل صوت المغني</span></button>
+   <a class="btn" href="#compose"><svg class="i" aria-hidden="true"><use href="#i-note"/></svg><b>لحّن أغنيتك</b><span>دندن، والبرنامج يعزف</span></a>
+   <a class="btn" href="#practice"><svg class="i" aria-hidden="true"><use href="#i-scale"/></svg><b>تمرّن على السلم</b><span>شوف وين صوتك من النوتة</span></a>
+   <button data-net><svg class="i" aria-hidden="true"><use href="#i-globe"/></svg><b>أغاني من النت</b><span>أغاني مجانية، وراديو، ويوتيوب</span></button>
+   <button data-act="proj"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><b>مشاريعي</b><span id="projName">مشروع جديد</span></button>
   </div>
  </section>
 
  <!-- STUDIO -->
  <section class="tab" id="studio">
-  <header class="ph"><h1>الاستوديو</h1><div class="row"><button id="undo" disabled>تراجع</button><button data-act="proj">مشاريعي</button></div></header>
-  <div class="row">
-   <button class="pri" data-act="song">أضف أغنية</button>
-   <button data-net>أغاني من النت</button>
-   <label class="btn">أضف صوت<input type="file" id="addFile" accept="audio/*,video/*" multiple></label>
-   <label class="btn">أضف غناء مسجّل<input type="file" id="vocFile" accept="audio/*,video/*"></label>
+  <header class="ph"><h1>الاستوديو</h1><div class="row"><button id="undo" disabled><svg class="i" aria-hidden="true"><use href="#i-undo"/></svg>تراجع</button><button data-act="proj"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg>مشاريعي</button></div></header>
+  <div class="row tools">
+   <button class="pri" data-act="song"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>أضف أغنية</button>
+   <button data-net><svg class="i" aria-hidden="true"><use href="#i-globe"/></svg>أغاني من النت</button>
+   <label class="btn"><svg class="i" aria-hidden="true"><use href="#i-studio"/></svg>أضف صوت<input type="file" id="addFile" accept="audio/*,video/*" multiple></label>
+   <label class="btn"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg>أضف غناء مسجّل<input type="file" id="vocFile" accept="audio/*,video/*"></label>
+   <select class="micSel" aria-label="اختر مايك التسجيل"></select>
   </div>
-  <select class="micSel" aria-label="اختر مايك التسجيل"></select>
+  <canvas id="ruler" hidden aria-hidden="true"></canvas>
   <div id="tracks"></div>
   <div class="empty" id="empty">
    <h2>ما فيه مسارات للحين</h2>
    <p>كل صوت تضيفه يطلع هنا في مسار لحاله: صوتك، والأغنية، والإيقاع. تتحكم في كل واحد بنفسك.</p>
    <button id="demoBtn">جرّب بصوت تجريبي</button>
   </div>
-  <div class="row mt" id="outRow" hidden><select id="loud" aria-label="قوة الصوت"><option value="-16">صوت هادي</option><option value="-14" selected>صوت متوازن</option><option value="-10">صوت قوي</option></select><select id="fmtSel" aria-label="نوع الملف"><option value="mp3">MP3</option><option value="wav">WAV أعلى جودة</option></select><button class="pri grow" id="dl">نزّل الأغنية</button></div>
+  <div class="row mt" id="outRow" hidden><select id="loud" aria-label="قوة الصوت"><option value="-16">صوت هادي</option><option value="-14" selected>صوت متوازن</option><option value="-10">صوت قوي</option></select><select id="fmtSel" aria-label="نوع الملف"><option value="mp3">MP3</option><option value="wav">WAV أعلى جودة</option></select><button class="pri grow" id="dl"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg>نزّل الأغنية</button></div>
   <p class="mut" id="dlMsg"></p>
   <div class="card"><h2>كلمات الأغنية</h2><p class="mut">الصق الكلمات هنا، وتطلع لك وأنت تسجّل وتنزل لحالها مع الأغنية.</p><textarea id="lyr" rows="5" dir="auto" maxlength="8000" aria-label="كلمات الأغنية"></textarea></div>
  </section>
@@ -221,13 +226,12 @@
 <footer class="dock">
  <div class="status" id="status" role="status"></div>
  <div class="bar">
-  <button class="play" id="play" aria-label="تشغيل">▶</button>
-  <button id="toStart" aria-label="ارجع للبداية">|◀</button>
+  <button id="toStart" aria-label="ارجع للبداية"><svg class="i" aria-hidden="true"><use href="#i-start"/></svg></button>
+  <button class="play" id="play" aria-label="تشغيل"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button>
   <input type="range" id="seek" min="0" max="1000" value="0" aria-label="الموضع">
   <span id="time">0:00</span>
   <button class="rec" id="recBtn" aria-label="سجّل صوتك"><span></span></button>
  </div>
- <nav class="tabs" aria-label="الأقسام"><a href="#home" data-tab="home">الرئيسية</a><a href="#studio" data-tab="studio">الاستوديو</a><a href="#compose" data-tab="compose">لحّن</a><a href="#practice" data-tab="practice">تمرين</a><a href="#devices" data-tab="devices">الأجهزة</a></nav>
 </footer>
 <div id="kStage" hidden><div class="khead"><b id="kSt" dir="auto"></b><span id="kClock"></span><strong id="kPts"></strong></div><canvas id="kLane" aria-label="نغمة الأغنية ومؤشر صوتك"></canvas><div class="kword"><span id="kWord" aria-live="polite"></span><span id="kWait"></span></div><div id="kLines"></div><div class="kfoot"><button class="pri" id="kTap">هنا</button><button id="kStop">خلصت</button></div></div>
 <div id="lyrBox" dir="auto" hidden></div>
@@ -262,6 +266,7 @@
  <label class="f mt">الاسم اللي يطلع تحت الصورة<input type="text" id="uname" maxlength="24"></label>
  <h3 class="mt">شكل الإطار</h3><div class="seg" id="shapeSeg"><button data-sh="square">مربع</button><button data-sh="circle">دائري</button></div>
  <h3 class="mt">اللون</h3><div class="chips" id="palChips"></div>
+ <div id="duoBox" hidden><div class="row"><label class="swc"><input type="color" id="c1"><span>اللون الأول</span></label><label class="swc"><input type="color" id="c2"><span>اللون الثاني</span></label></div><div class="chips mt" id="duoSets"></div></div>
  <div class="sl mt"><span>قوة الحركة</span><output data-lo="amp"></output><input type="range" data-l="amp" min="0.2" max="2" step="0.1" aria-label="قوة الحركة"></div>
  <div class="sl"><span>سرعة الدوران</span><output data-lo="spin"></output><input type="range" data-l="spin" min="0" max="2" step="0.1" aria-label="سرعة الدوران"></div>
  <div class="sl"><span>حجم الصورة</span><output data-lo="size"></output><input type="range" data-l="size" min="0.6" max="1.2" step="0.05" aria-label="حجم الصورة"></div>

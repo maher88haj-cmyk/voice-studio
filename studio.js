@@ -34,11 +34,11 @@ const posNow = () => P.on ? Math.max(0, P.pos + actx.currentTime - P.t0) : P.pos
 function play(pos, when) {
   halt(); const c = ctx(), w = when || c.currentTime + .06; P = { on: true, t0: w, pos: pos == null ? P.pos : pos };
   for (const t of tracks) { if (!tbuf(t)) continue; t.n = chain(c, t, bus); t.s = startSrc(c, t, t.n, w, P.pos); }
-  $('#play').textContent = '❚❚'; $('#play').setAttribute('aria-label', 'إيقاف مؤقت');
+  $('#play').innerHTML = ic('pause'); $('#play').setAttribute('aria-label', 'إيقاف مؤقت');
 }
 function halt() {
   if (P.on) P.pos = posNow(); P.on = false; for (const t of tracks) { if (t.s) { try { t.s.stop(); } catch (e) { /* not started */ } } if (t.n) { for (const k in t.n) t.n[k].disconnect(); } t.s = t.n = null; }
-  $('#play').textContent = '▶'; $('#play').setAttribute('aria-label', 'تشغيل');
+  $('#play').innerHTML = ic('play'); $('#play').setAttribute('aria-label', 'تشغيل');
 }
 const replay = () => { if (P.on && !recOn) play(posNow()); };
 $('#play').onclick = () => { if (recOn) { stopRec(); return; } if (P.on) { halt(); return; } if (!tracks.length) { toast('ما فيه شي أشغّله. سجّل صوتك أو أضف أغنية.'); return; } stopTan(); stopPrev(); if (P.pos >= projDur() - .05) P.pos = 0; play(); };
@@ -58,7 +58,7 @@ function renderTracks() {
   $('#empty').hidden = !!tracks.length; $('#outRow').hidden = !tracks.length; $('#humFromVoc').hidden = !tracks.some(t => t.kind === 'vocal');
   $('#tracks').replaceChildren(...tracks.map(t => {
     const d = document.createElement('div'); d.className = 'trk'; t.el = d;
-    d.innerHTML = `<div class="hd"><i class="dot" style="background:${t.col}"></i><b></b><button data-a="mute">${ico.mute}</button><button data-a="solo">${ico.solo}</button><button data-a="fx">تعديل</button></div><canvas></canvas><div class="vol"><span>الصوت</span><input type="range" min="-36" max="9" step="1"><output></output></div>`;
+    d.innerHTML = `<div class="hd"><i class="dot" style="background:${t.col}"></i><b></b><button data-a="mute">${ico.mute}</button><button data-a="solo">${ico.solo}</button><button data-a="fx">${ic('tune')}تعديل</button></div><canvas></canvas><div class="vol"><span>الصوت</span><input type="range" min="-36" max="9" step="1"><output></output></div>`;
     d.querySelector('b').textContent = t.name; const v = d.querySelector('input'); v.value = t.vol; v.setAttribute('aria-label', 'مستوى ' + t.name);
     v.oninput = () => { t.vol = +v.value; live1(t); trkState(); changed(); };
     d.onclick = e => { const a = e.target.dataset.a; if (a === 'mute' || a === 'solo') { t[a] = !t[a]; live1(); trkState(); changed(); } if (a === 'fx') openFx(t); };
@@ -69,7 +69,14 @@ function renderTracks() {
 function trkState() { for (const t of tracks) if (t.el) { t.el.classList.toggle('off', !audible(t)); for (const a of ['mute', 'solo']) { const b = t.el.querySelector(`[data-a=${a}]`); b.classList.toggle('on', t[a]); b.setAttribute('aria-pressed', t[a]); } t.el.querySelector('output').textContent = dbf(t.vol); } }
 function live1() { for (const t of tracks) if (t.n) setChain(t.n, t); }
 function peaks(b) { let p = peaksOf.get(b); if (p) return p; const N = 600, d = b.getChannelData(0), st = d.length / N; p = new Float32Array(N); let m = 0; for (let i = 0; i < N; i++) { let v = 0; const e = Math.min(d.length, Math.floor((i + 1) * st)), h = Math.max(1, Math.floor(st / 200)); for (let j = Math.floor(i * st); j < e; j += h) { const a = Math.abs(d[j]); if (a > v) v = a; } p[i] = v; m = Math.max(m, v); } if (m) for (let i = 0; i < N; i++) p[i] /= m; peaksOf.set(b, p); return p; }
-function drawWaves() { if (curTab === 'studio') for (const t of tracks) { t.wave = null; paintWave(t); } }
+function drawWaves() { drawRuler(); if (curTab === 'studio') for (const t of tracks) { t.wave = null; paintWave(t); } }
+// time marks above the tracks
+function drawRuler() {
+  const cv = $('#ruler'), D = projDur(); cv.hidden = !tracks.length || !D; if (cv.hidden || curTab !== 'studio' || !cv.clientWidth) return;
+  const { g, W, H } = sizeCanvas(cv), st = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600].find(x => x / D * W >= 56) || 1200; g.clearRect(0, 0, W, H); g.font = '11px "IBM Plex Sans Arabic",sans-serif'; g.textBaseline = 'top'; g.textAlign = 'left'; g.direction = 'ltr';
+  for (let k = 0; k * st / 5 < D; k++) { const x = k * st / 5 / D * W, big = k % 5 === 0; g.fillStyle = big ? '#6f6687' : '#3a2d52'; g.fillRect(x, big ? 4 : H - 6, 1, H); if (big && x < W - 30) { g.fillStyle = '#b9b3c9'; g.fillText(fmt(k * st / 5), x + 5, 3); } }
+}
+$('#ruler').onclick = e => { if (recOn) return; const r = e.target.getBoundingClientRect(), p = Math.max(0, (e.clientX - r.left) / r.width) * projDur(); if (P.on) play(p); else { P.pos = p; paint(true); } };
 function paintWave(t) {
   const cv = t.el && t.el.querySelector('canvas'), b = tbuf(t), D = projDur(); if (!cv || !b || !D || !cv.clientWidth) return; const { g, W, H } = sizeCanvas(cv);
   if (!t.wave || t.wave.width !== cv.width) { const w = document.createElement('canvas'); w.width = cv.width; w.height = cv.height; const q = w.getContext('2d'), k = cv.width / W; q.scale(k, k); q.fillStyle = t.col; const p = peaks(b); for (let x = 0; x < W; x += 3) { let s = x / W * D - t.off; if (s < 0) continue; if (t.loop) s %= b.duration; if (s >= b.duration) continue; const h = Math.max(1.5, p[Math.min(599, Math.floor(s / b.duration * 600))] * (H - 8)); q.fillRect(x, (H - h) / 2, 2, h); } t.wave = w; }

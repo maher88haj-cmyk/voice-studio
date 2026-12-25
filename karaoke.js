@@ -127,7 +127,7 @@ function kSyncEnd() { halt(); P.pos = 0; const l = kar().lines, n = K.si; kUnsta
 addEventListener('keydown', e => { if (K.stage === 'sync' && e.code === 'Space' && !e.repeat) { e.preventDefault(); $('#kTap').click(); } });
 const fold12 = d => ((d % 12) + 18) % 12 - 6;
 function kTick() {
-  if (K.step === 'done' && curTab === 'sing' && !K.stage) { const d = projDur(), p = posNow(); $('#kPlay').textContent = P.on ? '❚❚' : '▶'; if (P.on) $('#kSeek').value = d ? p / d * 1000 : 0; $('#kTime').textContent = fmt(p) + ' / ' + fmt(d); }
+  if (K.step === 'done' && curTab === 'sing' && !K.stage) { const d = projDur(), p = posNow(); if (K.pl !== P.on) { K.pl = P.on; $('#kPlay').innerHTML = ic(P.on ? 'pause' : 'play'); } if (P.on) $('#kSeek').value = d ? p / d * 1000 : 0; $('#kTime').textContent = fmt(p) + ' / ' + fmt(d); }
   if (!K.stage) return; if (K.stage === 'sing' && K.ran && !recOn) { K.ran = false; kUnstage(); return; } if (K.stage === 'sync' && !P.on) { kSyncEnd(); return; }
   const on = P.on, t = on ? posNow() : 0, D = projDur(), k = kar(), L = $('#kLines'), ls = k.lines; $('#kClock').textContent = fmt(t) + ' / ' + fmt(D);
   if (K.stage === 'sync') { if (K.idx !== K.si) { K.idx = K.si; kMark(L, K.si); } return; }

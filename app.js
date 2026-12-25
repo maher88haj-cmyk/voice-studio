@@ -36,7 +36,9 @@ const fmt = s => (s < 0 ? '-' : '') + Math.floor(Math.abs(s) / 60) + ':' + Strin
 const dbl = d => 10 ** (d / 20);
 let toastT = null;
 function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3500); }
-function say(m, k = '', el = '#status') { const s = $(el); s.textContent = m; s.className = 'status ' + k; if (el === '#status') { const q = $('#djMsg'); for (const x of [q, $('#kMsg')]) { x.textContent = m; x.className = 'status ' + k; } } }
+const ic = n => `<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+let sayT = 0;
+function say(m, k = '', el = '#status') { const s = $(el); s.textContent = m; s.className = 'status ' + k; if (el === '#status') { clearTimeout(sayT); if (k === 'ok') sayT = setTimeout(() => { s.textContent = ''; }, 8000); const q = $('#djMsg'); for (const x of [q, $('#kMsg')]) { x.textContent = m; x.className = 'status ' + k; } } }
 
 // ---------- worker (one job at a time) ----------
 const worker = new Worker('engine.js');
@@ -67,7 +69,7 @@ $('#upType').onchange = e => { S.upType = e.target.value; save(); };
 const TABS = ['dj', 'sing', 'home', 'studio', 'compose', 'practice', 'devices'];
 let curTab = 'home';
 function showTab() {
-  const h = location.hash.slice(1), t = TABS.includes(h) ? h : 'home'; const was = curTab; if (t !== was) scrollTo(0, 0); curTab = t; document.body.classList.toggle('dj', t === 'dj'); document.body.classList.toggle('sing', t === 'sing'); $$('.apps a').forEach(a => { const on = a.hash === (t === 'dj' || t === 'sing' ? '#' + t : '#home'); a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }); if (t === 'dj' && was !== 'dj') djEnter(); if (was === 'dj' && t !== 'dj') djLeave(); if (t === 'sing' && was !== 'sing') singEnter(); if (was === 'sing' && t !== 'sing') singLeave();
+  const h = location.hash.slice(1), t = TABS.includes(h) ? h : 'home'; const was = curTab; if (t !== was) { scrollTo(0, 0); for (const x of ['#status', '#djMsg', '#kMsg']) if ($(x).classList.contains('ok')) $(x).textContent = ''; } curTab = t; document.body.classList.toggle('dj', t === 'dj'); document.body.classList.toggle('sing', t === 'sing'); $$('.apps a').forEach(a => { const on = a.hash === (t === 'dj' || t === 'sing' ? '#' + t : '#home'); a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }); if (t === 'dj' && was !== 'dj') djEnter(); if (was === 'dj' && t !== 'dj') djLeave(); if (t === 'sing' && was !== 'sing') singEnter(); if (was === 'sing' && t !== 'sing') singLeave();
   TABS.forEach(x => $('#' + x).classList.toggle('on', x === t));
   $$('.tabs a').forEach(a => { a.classList.toggle('on', a.dataset.tab === t); if (a.dataset.tab === t) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (t === 'devices') updateOut(); if (t === 'studio') drawWaves(); if (t === 'compose') drawRoll();
