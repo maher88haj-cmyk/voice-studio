@@ -22,13 +22,13 @@ async function kList() {
   let all = []; try { all = (await idb('proj', 'readonly', s => s.getAll())).filter(p => p.kar && p.kar.score && p.tracks.length).sort((a, b) => b.at - a.at); } catch (e) { /* storage blocked */ }
   $('#kPast').hidden = !all.length; $('#kOld').replaceChildren(...all.map(p => row(p.name, '★'.repeat(p.kar.score.stars) + ' · ' + p.kar.score.total, 'افتح', async () => { if (K.busy) return; K.busy = true; clearTimeout(saveT); if (tracks.length) await saveProj().catch(() => {}); if (p.id !== proj.id) await loadProj(p.id); K.busy = false; kOpen(); kStep('done'); })));
 }
-function kOpen() { const m = role('music'), v = role('vox'); K.orig = { music: m && m.raw, vox: v && v.raw, base: kar().key }; K.segs = kar().segs || []; K.file = null; } // after reopening, the saved key is the new starting point
+function kOpen() { const m = role('music'), v = role('vox'); K.orig = { music: m && m.raw, vox: v && v.raw, base: kar().key }; K.segs = kar().segs || []; K.file = null; kScript(kar()); } // after reopening, the saved key is the new starting point
 
 // ---------- 2. prepare ----------
 function kPrep() {
   const k = kar(); if (!k) { kStep('pick'); return; } $('#kTitle').value = k.title; $('#kArtist').value = k.artist; $('#kKey').textContent = (k.key > 0 ? '+' : '') + k.key; $('#kOff').value = k.off; $('#kOffV').textContent = k.off.toFixed(1) + ' ث';
   const v = role('vox'); $('#kStem').hidden = !!v; $('#kStemNote').textContent = v ? (kar().guide ? 'صوت المغني انشال، وتطلع لك نغمته وأنت تغني.' : 'صوت المغني انشال.') : 'تطلع لك الموسيقى لحالها، ونغمة المغني على الشاشة، والدرجة تصير أدق. أول مرة يحمّل ٧٩ ميجا.'; $('#kHelpL').hidden = !v; if (v) $('#kHelp').checked = !v.mute;
-  const n = k.lines.length; $('#kLyrNote').textContent = !n ? 'ما فيه كلمات للحين.' : kSynced() ? `الكلمات جاهزة ومتزامنة، ${n} سطر.` : `الكلمات جاهزة بس مو متزامنة، ${n} سطر.`; $('#kOffL').hidden = !kSynced(); $('#kSync').hidden = !n || kSynced(); $('#kResync').hidden = !kSynced(); $('#kText').value = k.lines.map(l => l.x).join('\n');
+  const n = k.lines.length; $('#kLyrNote').textContent = !n ? 'ما فيه كلمات للحين.' : kSynced() ? `الكلمات جاهزة ومتزامنة، ${n} سطر.` : `الكلمات جاهزة بس مو متزامنة، ${n} سطر.`; $('#kOffL').hidden = !kSynced(); $('#kSync').hidden = !n || kSynced(); $('#kResync').hidden = !kSynced(); const hi = k.lines.some(l => l.o != null); $('#kHindi').hidden = !hi; $('#kHindi').textContent = k.hindi ? 'اعرضها بحروف إنجليزية' : 'اعرضها بالحروف الهندية'; $('#kText').value = k.lines.map(l => l.x).join('\n');
 }
 $('#kTitle').onchange = e => { kar().title = proj.name = e.target.value.trim() || kar().title; projLabel(); changed(); }; $('#kArtist').onchange = e => { kar().artist = e.target.value.trim(); changed(); };
 $('#kOff').oninput = e => { kar().off = +e.target.value; $('#kOffV').textContent = kar().off.toFixed(1) + ' ث'; changed(); }; $('#kHelp').onchange = e => { const v = role('vox'); if (v) { v.mute = !e.target.checked; v.vol = -16; live1(); changed(true); } };
@@ -37,7 +37,35 @@ $('#kBack').onclick = () => { if (!K.busy) { halt(); say(''); kStep('pick'); } }
 const clean1 = s => s.replace(/\.(mp3|m4a|wav)$/i, '').replace(/[([{][^)\]}]*[)\]}]/g, ' ').replace(/official|lyrics?|video|audio|\bhd\b|\bhq\b|\b\d{3}k(bps)?\b|حصري[اًا]*|كلمات/gi, ' ').replace(/^\s*\d+[\s._-]+/, '').replace(/[_|]+/g, ' ').replace(/\s+/g, ' ').trim();
 function parseLrc(s) { const o = []; for (const l of String(s).split(/\r?\n/)) { const ts = [...l.matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)], x = l.replace(/\[[^\]]*\]/g, '').replace(/<\d+:[^>]*>/g, '').trim(); for (const m of ts) if (x) o.push({ t: +m[1] * 60 + +m[2].replace(':', '.'), x: x.slice(0, 200) }); } return o.sort((a, b) => a.t - b.t).slice(0, 400); }
 const parsePlain = s => String(s).split(/\r?\n/).map(x => x.trim()).filter(Boolean).slice(0, 400).map(x => ({ t: null, x: x.slice(0, 200) }));
-function kSet(lines) { kar().lines = lines; proj.lyrics = lines.map(l => l.x).join('\n'); lyrLoad(); changed(); kPrep(); }
+// Hindi (and Punjabi) lyrics written in English letters, the way singers type them: तुम ही हो → tum hi ho
+const RO_C = { 'क': 'k', 'ख': 'kh', 'ग': 'g', 'घ': 'gh', 'ङ': 'n', 'च': 'ch', 'छ': 'chh', 'ज': 'j', 'झ': 'jh', 'ञ': 'n', 'ट': 't', 'ठ': 'th', 'ड': 'd', 'ढ': 'dh', 'ण': 'n', 'त': 't', 'थ': 'th', 'द': 'd', 'ध': 'dh', 'न': 'n', 'प': 'p', 'फ': 'ph', 'ब': 'b', 'भ': 'bh', 'म': 'm', 'य': 'y', 'र': 'r', 'ल': 'l', 'ळ': 'l', 'व': 'v', 'श': 'sh', 'ष': 'sh', 'स': 's', 'ह': 'h' };
+const RO_N = { 'क': 'q', 'ज': 'z', 'फ': 'f' }, RO_M = { 'ा': 'aa', 'ि': 'i', 'ी': 'ee', 'ु': 'u', 'ू': 'oo', 'ृ': 'ri', 'े': 'e', 'ै': 'ai', 'ो': 'o', 'ौ': 'au', 'ॉ': 'o', 'ॅ': 'e', 'ॆ': 'e', 'ॊ': 'o' }, RO_V = { 'अ': 'a', 'आ': 'aa', 'इ': 'i', 'ई': 'ee', 'उ': 'u', 'ऊ': 'oo', 'ऋ': 'ri', 'ए': 'e', 'ऐ': 'ai', 'ओ': 'o', 'औ': 'au', 'ऑ': 'o', 'ऍ': 'e' };
+const RO_X = Object.fromEntries('वह woh,वो woh,हम hum,हमको humko,हमने humne,हमसे humse,हमें humein,हमारा humaara,हमारी humaari,हमारे humaare,हमसफ़र humsafar,हमसफर humsafar,हमदम humdum,हरदम hardam,सनम sanam,क्यों kyun,क्यूँ kyun,क्यूं kyun,यूँ yun,यूं yun,तूने tune,मैंने maine,बेवफ़ा bewafa,बेवफा bewafa,धड़कनें dhadkanein,धड़कनों dhadkanon,दुःख dukh,ॐ om,सफर safar,नजर nazar,जिंदगी zindagi,ज़िन्दगी zindagi,जिन्दगी zindagi,ज्यादा zyaada,जरा zara,फासले faasle,फना fana,मुलाकात mulaaqaat,ज़मीं zameen,जमीं zameen,केसरिया kesariya,फ़िक्र fikr,फिक्र fikr,ज़िक्र zikr,जिक्र zikr,सब्र sabr,उम्र umr,क़ब्र qabr,कब्र qabr,क़द्र qadr,कद्र qadr'.split(',').map(p => { const [a, b] = p.split(' '); return [a.normalize('NFD'), b]; }));
+function roWord(w) {
+  if (RO_X[w]) return RO_X[w]; const u = []; // units: c = consonants, v = vowel, d = plain "a" that may be silent, n = nasal
+  for (let i = 0; i < w.length; i++) {
+    const c = w[i], p = u[u.length - 1]; if (RO_C[c]) { let r = RO_C[c]; if (w[i + 1] === '़') { r = RO_N[c] || r; i++; } if (c === 'ज' && w[i + 1] === '्' && w[i + 2] === 'ञ') { r = 'gy'; i += 2; } if (p && p.h) { p.c += r; p.k++; p.h = false; p.z = c; } else u.push({ c: r, k: 1, v: 'a', d: true, z: c }); }
+    else if (RO_V[c]) u.push({ c: '', k: 0, v: RO_V[c], z: '' }); else if (!p) continue; else if (RO_M[c]) { p.v = RO_M[c]; p.d = false; } else if (c === '्') p.h = true; else if (c === 'ं' || c === 'ँ') p.n = true;
+  }
+  const L = u.length - 1; if (L < 0) return ''; const e = u[L]; if (e.h) { e.v = ''; e.d = false; } if (L && e.d && !e.n && !(e.k > 1 && 'यरवन'.includes(e.z)) && !(e.z === 'य' && /^(i|ee)$/.test(u[L - 1].v))) e.v = '';
+  for (let i = L - 1; i > 0; i--) { const a = u[i], b = u[i + 1], p = u[i - 1]; if (a.d && a.k === 1 && !a.n && p.v && !p.n && b.k === 1 && b.v) a.v = ''; }
+  let o = ''; u.forEach((x, i) => {
+    const last = i === L, p = u[i - 1], b = u[i + 1]; let c = x.c, v = x.v; if (c.endsWith('v') && /^aa?$/.test(v)) c = c.slice(0, -1) + 'w'; if (last && c === 'chh' && !v) c = 'ch';
+    if (!x.k && p && ((/^e/.test(v) && /^(a|aa|i|o)$/.test(p.v) && !(v === 'ee' && p.v === 'o')))) c = 'y';
+    if (v === 'a' && b && b.z === 'ह' && b.k === 1 && b.d && (i + 1 < L || !i)) v = 'e';
+    if (!x.k && p) { if (v === 'oo') v = 'u'; else if (v === 'aa' && p.v === 'u') v = 'a'; }
+    if (last && x.k) v = x.n ? { ee: 'i', e: 'ei' }[v] || v : { aa: 'a', ee: 'i', oo: 'u' }[v] || v; else if (last && v !== 'aa') v = x.n && v === 'e' ? 'ei' : { ee: 'i', oo: 'u' }[v] || v;
+    o += c + v + (x.n ? (b && /^[pbm]/.test(b.c) ? 'm' : 'n') : '');
+  }); return o.replace(/chchh/g, 'chh').replace(/chch/g, 'cch').replace(/shsh/g, 'ssh');
+}
+const HINDI = /[\u0900-\u097f\u0a00-\u0a7f]/;
+function roman(s) {
+  if (!HINDI.test(s)) return s; s = s.normalize('NFD').replace(/[\u200b-\u200d\u0a71]/g, '').replace(/\u0a70/g, 'ं').replace(/[\u0a01-\u0a6f]/g, c => String.fromCharCode(c.charCodeAt(0) - 256)).replace(/[।॥]/g, '').replace(/[०-९]/g, c => c.charCodeAt(0) - 0x966);
+  return s.replace(/[\u0900-\u097f]+/g, roWord).replace(/\s+/g, ' ').trim().replace(/^[^a-z]*[a-z]/, c => c.toUpperCase());
+}
+// x is what the singer sees, o keeps the original Hindi letters
+function kScript(k) { for (const l of k.lines) { if (l.o == null && HINDI.test(l.x)) l.o = l.x; if (l.o != null) l.x = k.hindi ? l.o : roman(l.o); } }
+function kSet(lines) { kar().lines = lines; kScript(kar()); proj.lyrics = lines.map(l => l.x).join('\n'); lyrLoad(); changed(); kPrep(); }
 async function kFind(auto) {
   const k = kar(), me = ++K.req, q = clean1(`${k.title} ${k.artist}`), box = $('#kHits'), D = K.orig.music ? K.orig.music.duration : 0; box.replaceChildren(); if (!q) return; $('#kFindMsg').textContent = 'أدوّر على الكلمات…';
   try {
@@ -45,10 +73,11 @@ async function kFind(auto) {
     if (me !== K.req || proj.kar !== k) return; const use = x => { kSet(x.syncedLyrics ? parseLrc(x.syncedLyrics) : parsePlain(x.plainLyrics)); $('#kFindMsg').textContent = ''; box.replaceChildren(); };
     if (auto && r[0] && r[0].syncedLyrics && Math.abs(r[0].duration - D) < 3) { use(r[0]); return; }
     $('#kFindMsg').textContent = r.length ? 'اختر أغنيتك. الأقرب لطول ملفك أول:' : 'ما لقيت كلمات بهذا الاسم. عدّل الاسم فوق، أو ألصق الكلمات بنفسك.';
-    box.replaceChildren(...r.map(x => { const d = document.createElement('div'); d.className = 'song net'; d.innerHTML = '<div class="si"><b dir="auto"></b><small dir="auto"></small></div><button>اختر</button>'; d.querySelector('b').textContent = x.trackName; d.querySelector('small').textContent = `${fmt(x.duration)} · ${x.artistName}`; if (x.syncedLyrics) { const s = document.createElement('span'); s.className = 'badge'; s.textContent = 'متزامنة'; d.querySelector('button').before(s); } d.querySelector('button').onclick = () => use(x); return d; }));
+    box.replaceChildren(...r.map(x => { const d = document.createElement('div'); d.className = 'song net'; d.innerHTML = '<div class="si"><b dir="auto"></b><small dir="auto"></small></div><button>اختر</button>'; d.querySelector('b').textContent = roman(x.trackName); d.querySelector('small').textContent = `${fmt(x.duration)} · ${x.artistName}`; if (x.syncedLyrics) { const s = document.createElement('span'); s.className = 'badge'; s.textContent = 'متزامنة'; d.querySelector('button').before(s); } d.querySelector('button').onclick = () => use(x); return d; }));
   } catch (e) { if (me === K.req) $('#kFindMsg').textContent = NOFF; }
 }
-$('#kFind').onclick = () => kFind(false); $('#kUse').onclick = () => { const s = $('#kText').value, l = parseLrc(s), o = kar().lines; if (l.length) { kSet(l); return; } const n = parsePlain(s); if (kSynced() && n.length === o.length) n.forEach((x, i) => { x.t = o[i].t; }); kSet(n); toast('انحفظت الكلمات.'); };
+$('#kHindi').onclick = () => { const k = kar(); k.hindi = !k.hindi; kSet(k.lines); };
+$('#kFind').onclick = () => kFind(false); $('#kUse').onclick = () => { const s = $('#kText').value, l = parseLrc(s), o = kar().lines; if (l.length) { kSet(l); return; } const n = parsePlain(s); if (kSynced() && n.length === o.length) n.forEach((x, i) => { x.t = o[i].t; }); n.forEach((x, i) => { if (o[i] && o[i].x === x.x && o[i].o != null) x.o = o[i].o; }); kSet(n); toast('انحفظت الكلمات.'); };
 $('#kSync').onclick = $('#kResync').onclick = () => kStage('sync');
 // singer removal, melody guide and key
 $('#kStem').onclick = async () => {
@@ -85,7 +114,7 @@ async function kSing() {
 $('#kGo').onclick = () => { if (!K.busy) kReplace(tracks.filter(t => t.role === 'me')); };
 $('#kStop').onclick = () => { if (K.stage === 'sync') { kSyncEnd(); return; } if (!recOn) return; K.sung = posNow(); stopRec(); };
 $('#kTap').onclick = () => { const l = kar().lines; if (!P.on) return; if (!K.si) K.tm = []; K.tm[K.si] = Math.max(0, posNow() - .12); K.si++; if (K.si >= l.length) kSyncEnd(); };
-function kSyncEnd() { halt(); P.pos = 0; const l = kar().lines, n = K.si; kUnstage(); if (n < 2) { if (l.length > 1) { toast('ما تغيّر شي. اضغط «هنا» مع كل سطر.'); return; } } const gap = n > 1 ? (K.tm[n - 1] - K.tm[0]) / (n - 1) : 4; kar().off = 0; if (n) kSet(l.map((x, i) => ({ x: x.x, t: i < n ? K.tm[i] : K.tm[n - 1] + gap * (i - n + 1) }))); toast('تزامنت الكلمات.'); }
+function kSyncEnd() { halt(); P.pos = 0; const l = kar().lines, n = K.si; kUnstage(); if (n < 2) { if (l.length > 1) { toast('ما تغيّر شي. اضغط «هنا» مع كل سطر.'); return; } } const gap = n > 1 ? (K.tm[n - 1] - K.tm[0]) / (n - 1) : 4; kar().off = 0; if (n) kSet(l.map((x, i) => ({ ...x, t: i < n ? K.tm[i] : K.tm[n - 1] + gap * (i - n + 1) }))); toast('تزامنت الكلمات.'); }
 addEventListener('keydown', e => { if (K.stage === 'sync' && e.code === 'Space' && !e.repeat) { e.preventDefault(); $('#kTap').click(); } });
 const fold12 = d => ((d % 12) + 18) % 12 - 6;
 function kTick() {

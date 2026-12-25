@@ -741,6 +741,8 @@ WAV أعلى جودة|WAV best quality
 جاهزة، اضغط للمشاركة|Ready, tap to share
 هذا الجهاز ما يدعم المشاركة، فنزّلتها لك في «التنزيلات».|This device doesn't support sharing, so I saved it in "Downloads".
 صوتك جاهز.|Your voice is ready.
+اعرضها بحروف إنجليزية|Show in English letters
+اعرضها بالحروف الهندية|Show in Hindi letters
 درجتي|My score
 نزلت بطاقة الدرجة في «التنزيلات».|The score card is saved in "Downloads".
 `;
