@@ -238,3 +238,4 @@ body.sing .dock{display:none}body.sing{padding-bottom:32px}#kMsg:empty{display:n
 body.kon{overflow:hidden}body.kon .countdown{z-index:13}
 @media(orientation:landscape) and (max-height:520px){#kStage{grid-template-rows:auto 26dvh auto minmax(0,1fr) auto;gap:4px}.kfoot button{min-height:44px}}
 #sing .kn{grid-template-columns:76px minmax(0,1fr)}
+.rights{text-align:center;color:var(--mut);font-size:13px;margin:28px 0 0}

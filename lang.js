@@ -754,6 +754,7 @@ WAV أعلى جودة|WAV best quality
 أحمّل ملف التزامن، أول مرة بس… {0} من {1} ميجا|Downloading the timing file, first time only… {0} of {1} MB
 أجهّز التزامن…|Getting the timing ready…
 أركّب الكلمات على صوت المغني… {0}٪|Placing the lyrics on the singer's voice… {0}%
+© 2026 مهيار. جميع الحقوق محفوظة.|© 2026 Mahyar. All rights reserved.
 درجتي|My score
 نزلت بطاقة الدرجة في «التنزيلات».|The score card is saved in "Downloads".
 `;
