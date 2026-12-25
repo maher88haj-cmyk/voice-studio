@@ -15,6 +15,7 @@
 <body>
 <nav class="apps" aria-label="البرنامج"><a href="#dj">دي جي مهيار</a><a href="#home">ستيديو مهيار</a></nav>
 <main>
+ <div class="card" id="netPlay" hidden><div class="nh"><div class="si"><b id="netName" dir="auto"></b><small id="netNote"></small></div><a class="btn" id="netOpen" target="_blank" rel="noopener">افتحه في موقعه</a><button id="netStop" class="danger">وقّف</button></div><div id="netBox"></div><label class="kn"><span>الصوت</span><input type="range" id="netVol" min="0" max="1" step="0.02"></label></div>
  <!-- DJ -->
  <section class="tab" id="dj">
   <canvas id="djWave" aria-label="موجة الأغنيتين، والخط الأحمر مكان التشغيل"></canvas>
@@ -32,8 +33,8 @@
    <label class="chk"><input type="checkbox" id="mDuck">وطّي الأغنية لحالها لما أتكلم</label>
    <h3 class="mt">التسجيل</h3><div class="row"><select id="recHow" class="grow" aria-label="وش أسجّل"><option value="mix">المكس كامل مع صوتي</option><option value="mic">صوتي لحاله</option><option value="both">الاثنين في ملفين</option></select><button class="pri" id="djRec">ابدأ التسجيل</button><b id="djRecT"></b></div><div id="takes"></div>
   </div>
-  <div class="card"><header class="ph"><h2>أغانيك</h2><label class="btn pri">أضف أغاني<input type="file" id="djFiles" accept="audio/*,video/*" multiple></label></header>
-   <p class="mut" id="djEmpty">أضف أغاني من جهازك. البرنامج يحسب سرعة كل أغنية ومفتاحها، ويقدر يشغّلها ورا بعض بدون قطع.</p>
+  <div class="card"><header class="ph"><h2>أغانيك</h2><div class="row"><button data-net>أغاني من النت</button><label class="btn pri">أضف أغاني<input type="file" id="djFiles" accept="audio/*,video/*" multiple></label></div></header>
+   <p class="mut" id="djEmpty">أضف أغاني من جهازك أو من النت. البرنامج يحسب سرعة كل أغنية ومفتاحها، ويقدر يشغّلها ورا بعض بدون قطع.</p>
    <div class="row" id="amRow" hidden><button class="pri" id="amBtn"></button><label class="kn"><span>مدة الدمج</span><select id="amLen"><option value="4">٤ ثواني</option><option value="8" selected>٨ ثواني</option><option value="16">١٦ ثانية</option></select></label><label class="chk"><input type="checkbox" id="amLoop">كرّر القائمة</label></div>
    <div id="djList"></div></div>
  </section>
@@ -51,6 +52,7 @@
    <button data-act="song"><b>غنّ أغنية</b><span>ارفعها وشيل صوت المغني</span></button>
    <a class="btn" href="#compose"><b>لحّن أغنيتك</b><span>دندن، والبرنامج يعزف</span></a>
    <a class="btn" href="#practice"><b>تمرّن على السلم</b><span>شوف وين صوتك من النوتة</span></a>
+   <button data-net><b>أغاني من النت</b><span>أغاني مجانية، وراديو، ويوتيوب</span></button>
    <button data-act="proj"><b>مشاريعي</b><span id="projName">مشروع جديد</span></button>
   </div>
  </section>
@@ -60,6 +62,7 @@
   <header class="ph"><h1>الاستوديو</h1><div class="row"><button id="undo" disabled>تراجع</button><button data-act="proj">مشاريعي</button></div></header>
   <div class="row">
    <button class="pri" data-act="song">أضف أغنية</button>
+   <button data-net>أغاني من النت</button>
    <label class="btn">أضف صوت<input type="file" id="addFile" accept="audio/*,video/*" multiple></label>
    <label class="btn">أضف غناء مسجّل<input type="file" id="vocFile" accept="audio/*,video/*"></label>
   </div>
@@ -205,6 +208,14 @@
  <div class="seg" id="qSeg"><button data-q="fast">سريع</button><button data-q="high">عالية</button></div>
  <p class="mut" id="qNote"></p>
 </dialog>
+<dialog id="netSheet"><form method="dialog"><button class="x" aria-label="إغلاق">✕</button></form>
+ <h2>أغاني من النت</h2>
+ <div class="seg three" id="netSeg"><button data-nt="songs">أغاني مجانية</button><button data-nt="link">يوتيوب</button><button data-nt="radio">راديو</button></div>
+ <div data-np="songs"><form class="find" id="netFind"><input type="search" id="netQ" placeholder="اسم أغنية أو فنان" aria-label="ابحث عن أغنية" enterkeyhint="search"><button class="pri">ابحث</button></form><div class="chips" id="netChips"></div><p class="mut" id="netWhy"></p></div>
+ <div data-np="link" hidden><p>١. افتح الموقع واختر أغنيتك.<br>٢. اضغط «مشاركة» ثم «نسخ الرابط».<br>٣. ارجع هنا وألصقه.</p><div class="row"><a class="btn" href="https://www.youtube.com/" target="_blank" rel="noopener">افتح يوتيوب</a><a class="btn" href="https://soundcloud.com/" target="_blank" rel="noopener">افتح ساوندكلاود</a></div><form class="find" id="netLinkForm"><input type="text" id="netLink" inputmode="url" dir="ltr" placeholder="https://youtu.be/…" aria-label="رابط الأغنية"><button class="pri">شغّل</button></form><button id="netPaste" class="wide">ألصق الرابط وشغّله</button><p class="mut mt">تشتغل بمشغّل الموقع نفسه، وتقدر تغني فوقها وتشغّل الديكات معها. بس ما تنزل داخل الديك، وصوتها ما يدخل في التسجيل، لأن يوتيوب ما يسمح.</p></div>
+ <div data-np="radio" hidden><form class="find" id="netRFind"><input type="search" id="netRQ" placeholder="اسم الإذاعة" aria-label="ابحث عن إذاعة" enterkeyhint="search"><button class="pri">ابحث</button></form><select id="netCountry" aria-label="الدولة"><option value="SA">السعودية</option><option value="AE">الإمارات</option><option value="KW">الكويت</option><option value="QA">قطر</option><option value="BH">البحرين</option><option value="OM">عُمان</option><option value="IQ">العراق</option><option value="YE">اليمن</option><option value="EG">مصر</option><option value="LB">لبنان</option><option value="SY">سوريا</option><option value="JO">الأردن</option><option value="MA">المغرب</option><option value="IN">الهند</option><option value="PK">باكستان</option><option value="TR">تركيا</option><option value="">كل الدول</option></select></div>
+ <div class="status" id="netMsg" role="status"></div><div id="netList"></div>
+</dialog>
 <dialog id="padSheet"><form method="dialog"><button class="x" aria-label="إغلاق">✕</button></form><h2 id="padTitle"></h2><div class="row"><label class="btn pri">اختر صوت<input type="file" id="padFile" accept="audio/*,video/*"></label><button id="padRec">سجّل بصوتك</button><button id="padReset">رجّع الأصلي</button></div><label class="chk mt"><input type="checkbox" id="padLoop">يكرر لين أضغط مرة ثانية</label></dialog>
 <dialog id="fxSheet"><form method="dialog"><button class="x" aria-label="إغلاق">✕</button></form><div id="fxBody"></div></dialog>
 <dialog id="lookSheet"><form method="dialog"><button class="x" aria-label="إغلاق">✕</button></form>
@@ -224,6 +235,6 @@
  <div class="miclist" id="pList"></div>
 </dialog>
 <div class="toast" id="toast" role="status" hidden></div>
-<script src="app.js"></script><script src="visual.js"></script><script src="studio.js"></script><script src="compose.js"></script><script src="tools.js"></script><script src="dj.js"></script><script src="boot.js"></script>
+<script src="app.js"></script><script src="visual.js"></script><script src="studio.js"></script><script src="compose.js"></script><script src="tools.js"></script><script src="dj.js"></script><script src="net.js"></script><script src="boot.js"></script>
 </body>
 </html>
