@@ -214,3 +214,8 @@ input[type=search]{font:inherit;font-size:16px;color:var(--ink);background:var(-
 .net img{border-radius:8px;background:var(--card2);flex:none;object-fit:cover}.net button.on{background:var(--ac);color:#12071f}
 #netSheet{min-height:70dvh}
 #netSeg{margin-top:20px}.net .si b,.net .si small{text-align:right}.net i{width:44px;height:44px;border-radius:8px;background:var(--card2);color:var(--mut);display:grid;place-items:center;flex:none;font-style:normal}
+
+/* ---- language ---- */
+#langBtn{flex:none;width:48px;padding:0;font-weight:700;border-radius:12px}
+[dir=ltr] .duo>*,[dir=ltr] .dh b,[dir=ltr] .deck .sl{direction:ltr}[dir=ltr] .mic small,[dir=ltr] .net .si b,[dir=ltr] .net .si small{text-align:left}[dir=ltr] .notes{justify-content:flex-start}
+#lookSheet h2{margin-bottom:22px}

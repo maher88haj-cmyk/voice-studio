@@ -57,7 +57,7 @@ $('#netPaste').onclick = async () => { try { const t = await navigator.clipboard
 const WORDS = [['خليجي', 'khaliji'], ['عربي', 'arabic'], ['عربية', 'arabic'], ['عود', 'oud'], ['هندي', 'hindi'], ['هندية', 'hindi'], ['بوليوود', 'bollywood'], ['طرب', 'tarab'], ['ريمكس', 'remix'], ['حبيبي', 'habibi'], ['راب', 'rap'], ['حزين', 'sad'], ['موسيقى', 'instrumental'], ['بنجابي', 'punjabi'], ['شرقي', 'oriental']];
 const CHIPS = [['', 'الأشهر'], ['arabic remix', 'ريمكس عربي'], ['arabic', 'عربي'], ['habibi', 'حبيبي'], ['oud', 'عود'], ['hindi', 'هندي'], ['bollywood', 'بوليوود'], ['punjabi', 'بنجابي'], ['house', 'هاوس'], ['afrobeat', 'أفرو']];
 const toEn = q => q.split(/\s+/).map(w => { const k = w.replace(/^ال/, ''), m = WORDS.find(([a]) => a === k || a === w); return m ? m[1] : w; }).join(' ');
-$('#netChips').replaceChildren(...CHIPS.map(([q, t]) => { const b = document.createElement('button'); b.textContent = t; b.onclick = () => { $('#netQ').value = q ? t : ''; findSongs(q, b); }; return b; }));
+$('#netChips').replaceChildren(...CHIPS.map(([q, t]) => { const b = document.createElement('button'); b.textContent = t; b.onclick = () => { $('#netQ').value = q ? tr(t) : ''; findSongs(q, b); }; return b; }));
 async function findSongs(q, chip) {
   const me = ++NET.req, L = $('#netList'); $$('#netChips button').forEach(b => b.classList.toggle('on', b === chip)); L.replaceChildren(); nsay('أدوّر…', 'busy');
   try {
