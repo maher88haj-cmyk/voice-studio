@@ -5,7 +5,7 @@ const K = { step: 'pick', busy: false, stage: '', orig: {}, segs: [], idx: -1, p
 const kar = () => proj.kar, role = r => tracks.find(t => t.role === r), mine = () => tracks.filter(t => t.role === 'me').pop();
 const kSynced = () => !!(kar() && kar().lines.length && kar().lines[0].t != null);
 function kStep(s) { K.step = s; $$('#sing [data-k]').forEach(d => { d.hidden = d.dataset.k !== s; }); if (s === 'pick') kList(); if (s === 'prep') kPrep(); if (s === 'done') kResult(); scrollTo(0, 0); }
-const kBusy = on => { K.busy = on; $$('#sing [data-k=prep] button,#sing [data-k=prep] input').forEach(b => { if (b.id !== 'kStemStop') b.disabled = on; }); };
+const kBusy = on => { K.busy = on; $$('#sing [data-k=prep] button,#sing [data-k=prep] input').forEach(b => { if (!['kStemStop', 'kFind', 'kUse', 'kHindi', 'kTitle', 'kArtist'].includes(b.id) && !b.closest('#kHits')) b.disabled = on; }); };
 
 // ---------- 1. pick ----------
 async function karPick(buf, name, artist) {
@@ -66,10 +66,18 @@ function roman(s) {
 // x is what the singer sees, o keeps the original Hindi letters
 function kScript(k) { for (const l of k.lines) { if (l.o == null && HINDI.test(l.x)) l.o = l.x; if (l.o != null) l.x = k.hindi ? l.o : roman(l.o); } }
 function kSet(lines) { kar().lines = lines; kScript(kar()); proj.lyrics = lines.map(l => l.x).join('\n'); lyrLoad(); changed(); kPrep(); }
+// The artist box may hold the uploader's name, so a search with no result is repeated with the title alone, then with its parts.
+async function kLook(k) {
+  const t = clean1(k.title), qs = [clean1(k.title + ' ' + k.artist), t, clean1(t.replace(/\b(cover|remix|slowed|reverb|lofi|lo-fi|acoustic|unplugged|karaoke|instrumental|version|full song|song|ft\.?|feat\.?)\b.*$/i, '')), ...t.split(/\s+[-–—~:]\s+/).reverse()]; let bad = null, met = false;
+  for (const q of [...new Set(qs)].filter(q => q.length > 1).slice(0, 5)) for (let go = 0; go < 2; go++) {
+    try { const j = await getJson('https://lrclib.net/api/search?q=' + encodeURIComponent(q)); if (!Array.isArray(j)) throw new Error('busy'); met = true; const r = j.filter(x => !x.instrumental && (x.syncedLyrics || x.plainLyrics)); if (r.length) return r; break; } catch (e) { bad = e; await sleep(800); }
+  }
+  if (!met && bad) throw bad; return [];
+}
 async function kFind(auto) {
-  const k = kar(), me = ++K.req, q = clean1(`${k.title} ${k.artist}`), box = $('#kHits'), D = K.orig.music ? K.orig.music.duration : 0; box.replaceChildren(); if (!q) return; $('#kFindMsg').textContent = 'أدوّر على الكلمات…';
+  const k = kar(), me = ++K.req, q = clean1(k.title), box = $('#kHits'), D = K.orig.music ? K.orig.music.duration : 0; box.replaceChildren(); if (!q) return; $('#kFindMsg').textContent = 'أدوّر على الكلمات…';
   try {
-    const r = (await getJson('https://lrclib.net/api/search?q=' + encodeURIComponent(q))).filter(x => !x.instrumental && (x.syncedLyrics || x.plainLyrics)).sort((a, b) => !!b.syncedLyrics - !!a.syncedLyrics || Math.abs(a.duration - D) - Math.abs(b.duration - D)).slice(0, 8);
+    const r = (await kLook(k)).sort((a, b) => !!b.syncedLyrics - !!a.syncedLyrics || Math.abs(a.duration - D) - Math.abs(b.duration - D)).slice(0, 8);
     if (me !== K.req || proj.kar !== k) return; const use = x => { kSet(x.syncedLyrics ? parseLrc(x.syncedLyrics) : parsePlain(x.plainLyrics)); $('#kFindMsg').textContent = ''; box.replaceChildren(); };
     if (auto && r[0] && r[0].syncedLyrics && Math.abs(r[0].duration - D) < 3) { use(r[0]); return; }
     $('#kFindMsg').textContent = r.length ? 'اختر أغنيتك. الأقرب لطول ملفك أول:' : 'ما لقيت كلمات بهذا الاسم. عدّل الاسم فوق، أو ألصق الكلمات بنفسك.';
