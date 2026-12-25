@@ -78,7 +78,7 @@ function songRow(t) {
     if ('p' in b.dataset) { if (NET.pick === b.dataset.p) { netStop(); nsay(''); } else netAudio('song', b.dataset.p, name, t.user.name, streamOf(t), false); return; }
     ctx(); b.disabled = true;
     try {
-      if ('sing' in b.dataset) { nsay('أجيب الأغنية…', 'busy'); const buf = await decode(await netBlob(streamOf(t))); netStop(); nsay(''); $('#netSheet').close(); askSong(buf, name.slice(0, 40)); return; }
+      if ('sing' in b.dataset) { nsay('أجيب الأغنية…', 'busy'); const buf = await decode(await netBlob(streamOf(t))); netStop(); nsay(''); $('#netSheet').close(); if (curTab === 'sing') await karPick(buf, name.slice(0, 80), t.user.name); else askSong(buf, name.slice(0, 40)); return; }
       const d = b.dataset.l && DK[b.dataset.l]; if (d && d.load) throw new Error('الديك مشغول. انتظر ثانية.'); if (d && d.on) throw new Error('الديك ' + d.id + ' شغّال الحين. وقّفه أو اختر الثاني.'); nsay('أجيب الأغنية…', 'busy'); const s = await addNet(t, name); if (NET.pick === 'a' + t.id) netStop();
       if (d) { await loadDeck(d, s); if (d.song !== s) throw new Error('ما قدرت أفتح هذي الأغنية. جرّب غيرها.'); nsay('جاهزة في الديك ' + d.id + '.', 'ok'); }
       else { await scan(s); nsay('انضافت لقائمة أغانيك.', 'ok'); }

@@ -24,7 +24,7 @@ function loop(ms) {
     const t = performance.now(); live.hist.push({ t, s: live.cur }); while (live.hist.length && t - live.hist[0].t > 4200) live.hist.shift();
   }
   exTick(); if (curTab === 'home') drawOrb($('#orb'), ms); if (curTab === 'practice') { drawLadder($('#ladder'), false); updateReadout(); } if (curTab === 'home' && !$('#miniWrap').hidden) drawLadder($('#ladder2'), true); if (curTab === 'compose') beatTick();
-  if (curTab === 'dj') djDraw(); rngTick(); paint(); requestAnimationFrame(loop);
+  if (curTab === 'dj') djDraw(); rngTick(); paint(); kTick(); requestAnimationFrame(loop);
 }
 let rzT = null; addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { drawWaves(); drawRoll(); if (fxT) drawGraph(fxT); }, 150); });
 sync(); lookSync(); showTab(); showBest(); updateDevLine(); updateOut(); refreshDevices(); renderTracks(); setPhoto(); requestAnimationFrame(loop);

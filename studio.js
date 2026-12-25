@@ -84,7 +84,7 @@ async function processTrack(t) {
     do {
       t.again = false; const o = voiceOpts(t), x = t.raw.getChannelData(0).slice(), r = await run({ o, x }, [x.buffer]); const nb = mkBuf([r.y]); t.proc = nb; t.useProc = true; if (r.info.tonic != null && songKey == null) { lastTonic = r.info.tonic; tanBuf = null; }
       t.info = r.info; t.G = r.semis ? { semis: r.semis, corr: r.corr, tonic: r.info.tonic, ivs: o.ivs } : null; t.pitchOn = o.pitch > 0;
-    } while (t.again); say('صوتك جاهز. قارن بين الأصلي والمعدّل من «تعديل».', 'ok');
+    } while (t.again); say(curTab === 'sing' ? 'صوتك جاهز.' : 'صوتك جاهز. قارن بين الأصلي والمعدّل من «تعديل».', 'ok');
   } catch (e) { say(e.message, 'err'); }
   t.busy = false; changed(true); replay(); if (fxT === t) openFx(t);
 }
@@ -200,7 +200,7 @@ async function recordRun(o) {
   const lead = .12 + Math.max(0, c.currentTime - t0), go = t0 + lead + C; for (let i = 0; i < o.count; i++) nodes.push(click(go - C + i * bt, i % 4 === 0)); if (S.metro && !o.len) { const L = Math.round(4 * bt * SR), d = new Float32Array(L); for (let k = 0; k < 4; k++) for (let i = 0; i < 1800; i++) d[Math.round(k * bt * SR) + i] = .35 * Math.sin(2 * Math.PI * (k ? 1000 : 1500) * i / SR) * Math.exp(-i / 350); const s = c.createBufferSource(); s.buffer = mkBuf([d]); s.loop = true; s.connect(bus); s.start(go); nodes.push(s); } if (o.metro) for (let i = 0; i < Math.round(o.len / bt); i++) nodes.push(click(go + i * bt, i % 4 === 0));
   if (back) play(from, go); else { P = { on: true, t0: go, pos: from }; }
   recM.onstop = async () => {
-    clearInterval(recTimer); document.body.classList.remove('recing'); nodes.forEach(n => { try { n.stop(); } catch (e) { /* done */ } }); halt(); P.pos = from; recOn = false; liveOff(); st.getTracks().forEach(t => t.stop()); $('#recBtn').classList.remove('on'); $('#recBtn').setAttribute('aria-label', 'سجّل صوتك'); $('#miniWrap').hidden = true; lyrShow(false); $('#countdown').hidden = true; paint(true);
+    clearInterval(recTimer); document.body.classList.remove('recing'); nodes.forEach(n => { try { n.stop(); } catch (e) { /* done */ } }); halt(); P.pos = from; recOn = false; liveOff(); st.getTracks().forEach(t => t.stop()); $('#recBtn').classList.remove('on'); $('#recBtn').setAttribute('aria-label', 'سجّل صوتك'); $('#miniWrap').hidden = true; lyrShow(false); $('#countdown').hidden = true; paint(true); if (o.skip && o.skip()) return;
     try {
       say('أجهّز التسجيل…', 'busy'); const b = mono(await decode(new Blob(chunks, { type: recM.mimeType || 'audio/webm' }))), cut = Math.max(0, Math.round((lead + C + (heard ? latencyMs() / 1000 : 0)) * SR)), all = b.getChannelData(0); let x = all.slice(cut);
       if (o.len) { const n = Math.round(o.len * SR), y = new Float32Array(n); y.set(x.subarray(0, n)); x = y; } if (x.length < SR * .5) throw new Error('التسجيل قصير جداً. جرّب مرة ثانية.'); let pk = 0; for (let i = 0; i < x.length; i += 3) pk = Math.max(pk, Math.abs(x[i])); if (pk < .003) throw new Error('ما وصلني صوت من المايك. تأكد من المايك المختار في «الأجهزة».'); say(''); await o.done(mkBuf([x]));
@@ -227,14 +227,14 @@ $('#dl').onclick = async () => {
 // ---------- projects, kept on the phone ----------
 let dbp = null; const db = () => dbp || (dbp = new Promise((res, rej) => { const r = indexedDB.open('vs-studio', 1); r.onupgradeneeded = () => { for (const s of ['proj', 'pcm', 'kv']) r.result.createObjectStore(s); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
 const idb = async (store, mode, fn) => { const d = await db(); return new Promise((res, rej) => { const tx = d.transaction(store, mode), q = fn(tx.objectStore(store)); tx.oncomplete = () => res(q && q.result); tx.onerror = tx.onabort = () => rej(tx.error || new Error('storage')); }); };
-const META = ['name', 'kind', 'col', 'useProc', 'vol', 'pan', 'mute', 'solo', 'off', 'bass', 'treb', 'rev', 'revSize', 'echo', 'loop', 'mic', 'fx', 'info', 'G', 'pitchOn', 'isSong'];
+const META = ['name', 'kind', 'col', 'useProc', 'vol', 'pan', 'mute', 'solo', 'off', 'bass', 'treb', 'rev', 'revSize', 'echo', 'loop', 'mic', 'fx', 'info', 'G', 'pitchOn', 'isSong', 'role'];
 async function putBuf(b) { if (!b) return null; let id = bufId.get(b); if (id) return id; id = 'b' + Date.now().toString(36) + (uid++).toString(36); const ch = [...Array(b.numberOfChannels).keys()].map(c => { const d = b.getChannelData(c), o = new Int16Array(d.length); for (let i = 0; i < o.length; i++) o[i] = Math.max(-32768, Math.min(32767, Math.round(d[i] * 24000))); return o; }); await idb('pcm', 'readwrite', s => s.put({ sr: b.sampleRate, ch }, id)); bufId.set(b, id); return id; }
 async function getBuf(id) { if (!id) return null; const r = await idb('pcm', 'readonly', s => s.get(id)); if (!r) return null; const b = mkBuf(r.ch.map(o => { const d = new Float32Array(o.length); for (let i = 0; i < d.length; i++) d[i] = o[i] / 24000; return d; }), r.sr); bufId.set(b, id); return b; }
 let saving = Promise.resolve(), saveT = null;
 function saveProj(named) {
   const p = proj, list = [...tracks]; return saving = saving.catch(() => {}).then(async () => {
     const out = []; for (const t of list) { const m = {}; for (const k of META) m[k] = t[k]; m.raw = await putBuf(t.raw); m.proc = await putBuf(t.proc); out.push(m); }
-    const old = await idb('proj', 'readonly', s => s.get(p.id)); if (named) p.kept = true; await idb('proj', 'readwrite', s => s.put({ id: p.id, name: p.name, kept: p.kept || !!(old && old.kept), at: Date.now(), tracks: out, songKey, lyrics: p.lyrics || '', scale: S.scale, tonic: S.tonic, bpm: S.bpm }, p.id)); await idb('kv', 'readwrite', s => s.put(p.id, 'last'));
+    const old = await idb('proj', 'readonly', s => s.get(p.id)); if (named) p.kept = true; await idb('proj', 'readwrite', s => s.put({ id: p.id, name: p.name, kept: p.kept || !!(old && old.kept), at: Date.now(), tracks: out, songKey, lyrics: p.lyrics || '', kar: p.kar || null, scale: S.scale, tonic: S.tonic, bpm: S.bpm }, p.id)); await idb('kv', 'readwrite', s => s.put(p.id, 'last'));
   });
 }
 async function sweep() { const all = await idb('proj', 'readonly', s => s.getAll()), used = new Set(all.flatMap(p => p.tracks.flatMap(t => [t.raw, t.proc]))), keys = await idb('pcm', 'readonly', s => s.getAllKeys()); await idb('pcm', 'readwrite', s => { keys.forEach(k => { if (!used.has(k)) s.delete(k); }); }); }
@@ -242,7 +242,7 @@ function changed(full) { if (full) { renderTracks(); paint(true); } clearTimeout
 const projLabel = () => { $('#projName').textContent = proj.name || 'مشروع جديد'; };
 async function loadProj(id) {
   const p = await idb('proj', 'readonly', s => s.get(id)); if (!p) return; halt(); say('أفتح المشروع…', 'busy'); const list = []; for (const m of p.tracks) { const t = { ...m, id: ++tid, raw: await getBuf(m.raw), proc: await getBuf(m.proc) }; if (t.raw) list.push(t); }
-  tracks = list; proj = { id: p.id, name: p.name, kept: p.kept, lyrics: p.lyrics || '' }; lyrLoad(); undoS.length = 0; $('#undo').disabled = true; songKey = p.songKey == null ? null : p.songKey; if (SC[p.scale]) S.scale = p.scale; S.tonic = p.tonic; S.bpm = p.bpm || 90; P.pos = 0; scaleChanged(); projLabel(); renderTracks(); paint(true); say(''); await idb('kv', 'readwrite', s => s.put(id, 'last'));
+  tracks = list; proj = { id: p.id, name: p.name, kept: p.kept, lyrics: p.lyrics || '', kar: p.kar || null }; lyrLoad(); undoS.length = 0; $('#undo').disabled = true; songKey = p.songKey == null ? null : p.songKey; if (SC[p.scale]) S.scale = p.scale; S.tonic = p.tonic; S.bpm = p.bpm || 90; P.pos = 0; scaleChanged(); projLabel(); renderTracks(); paint(true); say(''); await idb('kv', 'readwrite', s => s.put(id, 'last'));
 }
 function newProj() { halt(); tracks = []; songKey = lastTonic = null; proj = { id: 'p' + Date.now(), name: '' }; lyrLoad(); undoS.length = 0; $('#undo').disabled = true; P.pos = 0; tanBuf = null; projLabel(); renderTracks(); paint(true); idb('kv', 'readwrite', s => s.put(proj.id, 'last')).catch(() => {}); }
 async function listProj() {

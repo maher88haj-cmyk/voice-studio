@@ -219,3 +219,22 @@ input[type=search]{font:inherit;font-size:16px;color:var(--ink);background:var(-
 #langBtn{flex:none;width:48px;padding:0;font-weight:700;border-radius:12px}
 [dir=ltr] .duo>*,[dir=ltr] .dh b,[dir=ltr] .deck .sl{direction:ltr}[dir=ltr] .mic small,[dir=ltr] .net .si b,[dir=ltr] .net .si small{text-align:left}[dir=ltr] .notes{justify-content:flex-start}
 #lookSheet h2{margin-bottom:22px}
+
+/* ---- karaoke ---- */
+.apps a{font-size:clamp(14px,3.9vw,18px);padding-inline:4px}
+body.sing .dock{display:none}body.sing{padding-bottom:32px}#kMsg:empty{display:none}#kMsg{margin:0;text-align:center}
+.kcol{display:grid;gap:16px}.kcol header h1{font-size:30px}.kcol header p{margin:6px 0 0}
+.kpick{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.kpick>*{min-height:56px;font-weight:600}
+.kgo{min-height:64px;font:800 24px Tajawal,sans-serif;border-radius:18px}#kKey{min-width:2.2em;text-align:center}#kText{margin-bottom:10px}
+.kres{text-align:center;background:linear-gradient(160deg,#2a1650,var(--card) 65%)}.kres h2{justify-content:center;margin:0}.kbig{font:800 104px/1 Tajawal,sans-serif;margin-top:14px;direction:ltr}.kstars{font-size:34px;color:#ffd27a;letter-spacing:4px;direction:ltr}#kSay{font-weight:600;font-size:18px}
+.kbar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:14px;text-align:start}.kbar meter{margin:4px 0}
+#kStage{position:fixed;inset:0;z-index:12;background:radial-gradient(120% 70% at 50% 0,#2a1650,#0b0712 70%);display:grid;grid-template-rows:auto minmax(120px,28dvh) auto minmax(0,1fr) auto;padding:calc(12px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));gap:10px}
+.khead{display:flex;align-items:center;gap:12px}.khead b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.khead span{color:var(--mut);font-variant-numeric:tabular-nums;direction:ltr}.khead strong{font:800 28px Tajawal,sans-serif;color:#ffd27a;min-width:2.5em;text-align:end;font-variant-numeric:tabular-nums}
+#kLane{width:100%;height:100%;display:block;border-radius:16px;background:#0b071299;direction:ltr}.kword{display:flex;justify-content:space-between;min-height:32px;font:800 20px Tajawal,sans-serif;color:var(--ok)}#kWait{color:#ffd27a}
+#kLines{position:relative;overflow-y:auto;scrollbar-width:none;text-align:center;font:800 clamp(24px,6.4vw,40px)/1.35 Tajawal,"IBM Plex Sans Arabic",sans-serif;max-width:900px;width:100%;margin-inline:auto;grid-row:4}
+#kLines::-webkit-scrollbar{display:none}#kLines>div{padding:10px 0;color:#6f6687;overflow-wrap:anywhere}#kLines>div:last-child{padding-bottom:40dvh}#kLines .past{color:#4d4562}#kLines.free>div{color:var(--ink);font-size:.8em}
+#kLines .now{--p:0%}#kLines .now span{color:transparent;background:linear-gradient(to right,#c08bff var(--p),#fff var(--p));-webkit-background-clip:text;background-clip:text}#kLines .now.r span{background-image:linear-gradient(to left,#c08bff var(--p),#fff var(--p))}
+.kfoot{display:flex;gap:10px;justify-content:center;grid-row:5}.kfoot button{min-height:56px;min-width:140px;font-weight:700}#kTap{flex:1;max-width:420px;min-height:84px;font:800 30px Tajawal,sans-serif;touch-action:manipulation}
+body.kon{overflow:hidden}body.kon .countdown{z-index:13}
+@media(orientation:landscape) and (max-height:520px){#kStage{grid-template-rows:auto 26dvh auto minmax(0,1fr) auto;gap:4px}.kfoot button{min-height:44px}}
+#sing .kn{grid-template-columns:76px minmax(0,1fr)}

@@ -661,6 +661,88 @@ WAV أعلى جودة|WAV best quality
 إيكولايزر|Equalizer
 أسطوانة|Disc
 سبيكر|Speaker
+كاريوكي|Karaoke
+كلمات متحركة ودرجة على غنائك|Moving lyrics and a score for your singing
+وش بتغني اليوم؟|What will you sing today?
+اختر أغنية، وتطلع لك كلماتها ونغمتها وأنت تغني، وبعدها درجتك.|Pick a song. Its lyrics and melody show while you sing, then you get a score.
+أغنية من جهازك|Song from your device
+غنّيتها قبل|Sung before
+غنّ|Sing
+جهّز أغنيتك|Set up your song
+أغنية ثانية|Another song
+اسم الأغنية|Song name
+الفنان|Artist
+الكلمات|Lyrics
+ابحث عن الكلمات|Search for lyrics
+زامنها بنفسك|Sync them yourself
+أعد التزامن|Sync again
+قدّم الكلمات أو أخّرها|Lyrics earlier or later
+اكتب الكلمات أو عدّلها|Write or edit the lyrics
+احفظ الكلمات|Save lyrics
+خلّ صوته خفيف يساعدني|Keep the singer quietly to help me
+طبقة الأغنية|Song key
+نزّل الطبقة|Lower the key
+ارفع الطبقة|Raise the key
+اسمعها|Listen
+نزّلها أو ارفعها لين تناسب صوتك.|Move it up or down until it suits your voice.
+ابدأ الغناء|Start singing
+البس سماعة، عشان المايك يسمع صوتك بس.|Wear headphones so the mic hears only you.
+الدرجة تقيس ثبات نغمتك بس. عشان تقارنك بالمغني، لازم ينشال صوته من «جهّز أغنيتك» وتكون نغمته واضحة.|This score only measures how steady your pitch is. To be compared with the singer, remove their voice in "Set up your song" and it must have a clear melody.
+انشال الصوت، بس ما لقيت نغمة واضحة للمغني. الدرجة بتقيس ثبات نغمتك.|The voice is removed, but I found no clear singer melody. The score will measure how steady your pitch is.
+صوت المغني انشال.|The singer is removed.
+شكل صوتك|Your voice style
+قدّم صوتي أو أخّره|My voice earlier or later
+شارك الأغنية|Share the song
+بطاقة الدرجة|Score card
+أعد الغناء|Sing again
+غنّ صوت ثاني معه|Add a second voice
+غيّر الكلمات أو الطبقة|Change lyrics or key
+افتحها في الستيديو|Open in Studio
+نغمة الأغنية ومؤشر صوتك|Song melody and your voice marker
+هنا|Now
+صوت المغني انشال، وتطلع لك نغمته وأنت تغني.|The singer is removed, and their melody shows while you sing.
+تطلع لك الموسيقى لحالها، ونغمة المغني على الشاشة، والدرجة تصير أدق. أول مرة يحمّل ٧٩ ميجا.|You get the music alone, the singer's melody on screen, and a more accurate score. Downloads 79 MB the first time.
+ما فيه كلمات للحين.|No lyrics yet.
+الكلمات جاهزة ومتزامنة، {0} سطر.|Lyrics are ready and synced, {0} lines.
+الكلمات جاهزة بس مو متزامنة، {0} سطر.|Lyrics are ready but not synced, {0} lines.
+أدوّر على الكلمات…|Looking for the lyrics…
+اختر أغنيتك. الأقرب لطول ملفك أول:|Choose your song. The closest to your file's length comes first:
+ما لقيت كلمات بهذا الاسم. عدّل الاسم فوق، أو ألصق الكلمات بنفسك.|No lyrics found with this name. Edit the name above, or paste the lyrics yourself.
+اختر|Choose
+متزامنة|Synced
+انحفظت الكلمات.|Lyrics saved.
+أطلّع نغمة المغني…|Finding the singer's melody…
+جاهزة. البس السماعة وابدأ الغناء.|Ready. Put on your headphones and start singing.
+تغيّرت الطبقة.|Key changed.
+اضغط «هنا» أول ما يبدأ كل سطر.|Press "Now" as each line starts.
+غنّ وشوف نغمتك فوق.|Sing and watch your pitch above.
+ما تغيّر شي. اضغط «هنا» مع كل سطر.|Nothing changed. Press "Now" with each line.
+تزامنت الكلمات.|Lyrics synced.
+ممتاز!|Excellent!
+حلو!|Nice!
+قريب، كمّل|Close, keep going
+اسمع النغمة وقرّب منها|Listen to the melody and get closer
+غنّيت أقل من ٥ ثواني، فما انحفظت.|You sang less than 5 seconds, so it wasn't saved.
+أحسب درجتك…|Working out your score…
+{0} من ٥ نجوم|{0} out of 5 stars
+النغمة|Pitch
+ثبات النغمة|Steady pitch
+لحقت على المغني|Kept up
+كم غنّيت|How much you sang
+أداء ممتاز!|Excellent performance!
+حلو مرة!|Very nice!
+زين، وتقدر أحسن.|Good, and you can do better.
+بداية طيبة. جرّب مرة ثانية.|A good start. Try again.
+جرّب طبقة أوطى أو أعلى، وغنّ مرة ثانية.|Try a lower or higher key and sing again.
+الصوت الأول|First voice
+صوتك لسه يتجهز. انتظر شوي.|Your voice is still being prepared. Wait a moment.
+أجهّز الأغنية…|Preparing the song…
+تم. تلقاها في «التنزيلات».|Done. Find it in "Downloads".
+جاهزة، اضغط للمشاركة|Ready, tap to share
+هذا الجهاز ما يدعم المشاركة، فنزّلتها لك في «التنزيلات».|This device doesn't support sharing, so I saved it in "Downloads".
+صوتك جاهز.|Your voice is ready.
+درجتي|My score
+نزلت بطاقة الدرجة في «التنزيلات».|The score card is saved in "Downloads".
 `;
 const LX = { on: false, map: new Map(), pats: [], src: new WeakMap(), miss: new Set() };
 {
@@ -670,7 +752,7 @@ const LX = { on: false, map: new Map(), pats: [], src: new WeakMap(), miss: new 
   const num = s => s.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٪/g, '%');
   const find = (s, deep) => { if (!ar.test(s)) return s; const hit = LX.map.get(s); if (hit !== undefined) return hit; if (s.includes(' ·')) return s.split(' ·').map(x => find(x.trim(), deep)).join(' · ').trimEnd(); for (const [re, e] of LX.pats) { const m = re.exec(s); if (m) return e.replace(/\{(\d)\}/g, (x, i) => { const v = m[+i + 1]; return deep < 2 ? find(v, deep + 1) : num(v); }); } const n = num(s); if (ar.test(n) && !deep) LX.miss.add(s); return n; };
   LX.tr = s => { if (!LX.on || typeof s !== 'string' || !ar.test(s)) return s; const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(s); return m[1] + find(m[2].replace(/\s+/g, ' '), 0) + m[3]; };
-  const ATT = ['aria-label', 'placeholder', 'title', 'label'], MINE = '#langBtn,#djList b,#netList b,#netList small,#lyrBox,script,style,textarea', NAMES = '.trk .hd b,#songFileName,#pList b,#takes b,.dn,#netName'; // names: only our own default names change
+  const ATT = ['aria-label', 'placeholder', 'title', 'label'], MINE = '#langBtn,#kSongs b,#kOld b,#kHits b,#kHits small,#kLines .r,#kSt,#kName,#djList b,#netList b,#netList small,#lyrBox,script,style,textarea', NAMES = '.trk .hd b,#songFileName,#pList b,#takes b,.dn,#netName'; // names: only our own default names change
   const put = (o, key, get, set, name) => { let r = LX.src.get(o); if (!r) LX.src.set(o, r = {}); const v = get(), c = r[key]; if (!c || v !== c.out) r[key] = { ar: v, out: v }; const q = r[key], t = LX.on ? LX.tr(q.ar) : q.ar, w = name && ar.test(t) ? q.ar : t; q.out = w; if (w !== v) set(w); };
   const text = n => { if (n.parentElement && !n.parentElement.closest(MINE)) put(n, 't', () => n.data, v => { n.data = v; }, n.parentElement && n.parentElement.closest(NAMES)); };
   const attrs = e => { if (e.id !== 'langBtn') for (const a of ATT) if (e.hasAttribute(a)) put(e, a, () => e.getAttribute(a), v => e.setAttribute(a, v)); };
