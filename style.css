@@ -280,7 +280,7 @@ body.dj .tabs,body.sing .tabs,body.recing .tabs{display:none}
 #djWave{height:110px;top:calc(47px + env(safe-area-inset-top));border-radius:0 0 8px 8px}
 .strip{display:flex;justify-content:center;gap:10px;direction:ltr}.knobs{display:grid;gap:8px}.djmid{display:grid;gap:12px}.seg.five{grid-template-columns:repeat(5,auto)!important}.seg.five button{font-size:12px;padding:2px 3px}
 .knob{position:relative;display:grid;justify-items:center;gap:2px;font-size:12px;color:var(--mut)}.knob input{position:absolute;opacity:0;pointer-events:none;width:40px}
-.knob i{--a:0deg;--f:135deg;--t:135deg;width:42px;height:42px;border-radius:50%;position:relative;touch-action:none;cursor:ns-resize;background:conic-gradient(from 225deg,#3a2f4d var(--f),var(--ac) 0 var(--t),#3a2f4d 0 270deg,#0000 0)}
+.knob i{--a:0deg;--f:135deg;--t:135deg;width:42px;height:42px;border-radius:50%;position:relative;touch-action:none;cursor:grab;background:conic-gradient(from 225deg,#3a2f4d var(--f),var(--ac) 0 var(--t),#3a2f4d 0 270deg,#0000 0)}
 .knob i::before{content:"";position:absolute;inset:4px;border-radius:50%;background:linear-gradient(#3b3050,#1b1427);box-shadow:0 0 0 2px var(--card),0 3px 6px #0009}
 .knob i::after{content:"";position:absolute;left:50%;top:50%;width:2px;height:13px;margin:-17px 0 0 -1px;background:var(--ink);border-radius:1px;transform-origin:50% 17px;transform:rotate(var(--a))}
 .knob input:focus-visible+i{outline:2px solid var(--ac2);outline-offset:3px}
@@ -325,3 +325,11 @@ body.dj .tabs,body.sing .tabs,body.recing .tabs{display:none}
 }
 .dm{direction:ltr}
 .swc{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);cursor:pointer}input[type=color]{width:44px;height:var(--h);padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--card2);cursor:pointer}#duoSets button{width:54px;border-radius:8px}#duoSets button.on{outline:2px solid var(--ink);outline-offset:2px}
+
+/* ---- video, coach, duet ---- */
+.vwrap{display:grid;justify-content:center;margin:10px 0 12px}.vwrap>*{height:min(46dvh,430px);aspect-ratio:9/16;border-radius:10px;border:1px solid var(--line);background:#07040d;display:block}
+.seg.four4{grid-template-columns:repeat(4,1fr)}.seg.four4 button,.seg.two2 button{padding-inline:4px;font-size:13px}#vProg .row{flex-wrap:nowrap}
+#dLine{font:800 24px/1.5 Tajawal,"IBM Plex Sans Arabic",sans-serif;margin:0;overflow-wrap:anywhere}#kRows .good{color:var(--ok)}#kRows .poor{color:var(--warn)}#kRows b{white-space:normal}#kProg .kbar{margin:2px 0}#kUps span{color:var(--ok);font-variant-numeric:tabular-nums}
+#kLines .mate{color:#3f7f99}#kLines .mate.now span{background-image:linear-gradient(to right,#4cc9f0 var(--p),#d6f4ff var(--p))}#kLines .mate.now.r span{background-image:linear-gradient(to left,#4cc9f0 var(--p),#d6f4ff var(--p))}
+[dir=rtl] #kRows b,[dir=rtl] #kUps b{text-align:right}[dir=ltr] #kRows b{text-align:left}
+.knob{user-select:none;-webkit-user-select:none}.knob i:active{cursor:grabbing}.knob i:hover::before{background:linear-gradient(#4a3c66,#241a34)}

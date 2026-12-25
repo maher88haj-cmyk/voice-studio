@@ -22,8 +22,8 @@ const rgba = (hex, a) => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.s
 const band = (a, b) => { let s = 0; for (let i = a; i < b; i++) s += V.f[i]; return Math.max(0, s / (b - a) / 255 - .12) / .88; };
 function listen(dt, ms) {
   V.f.fill(0); V.t.fill(128);
-  if (meter && actx.state === 'running') { meter.getByteFrequencyData(V.f); meter.getByteTimeDomainData(V.t); }
-  if (live.on && live.an) { live.an.getByteFrequencyData(V.f2); live.an.getByteTimeDomainData(V.t2); for (let i = 0; i < 1024; i++) V.f[i] = Math.max(V.f[i], V.f2[i]); for (let i = 0; i < 2048; i++) V.t[i] = Math.max(0, Math.min(255, V.t[i] + (V.t2[i] - 128) * 1.6)); }
+  if (V.feed) V.feed(); else if (meter && actx.state === 'running') { meter.getByteFrequencyData(V.f); meter.getByteTimeDomainData(V.t); }
+  if (!V.feed && live.on && live.an) { live.an.getByteFrequencyData(V.f2); live.an.getByteTimeDomainData(V.t2); for (let i = 0; i < 1024; i++) V.f[i] = Math.max(V.f[i], V.f2[i]); for (let i = 0; i < 2048; i++) V.t[i] = Math.max(0, Math.min(255, V.t[i] + (V.t2[i] - 128) * 1.6)); }
   let p = 0; for (let i = 1100; i < 2048; i++) p = Math.max(p, Math.abs(V.t[i] - 128) / 128);
   // level follows the loudest recent moment, so quiet singing still fills the screen
   V.top = Math.max(.15, V.top * (1 - dt * .12), p); let lv = p / V.top, l = band(1, 7), m = band(7, 110), h = band(110, 560);
@@ -39,8 +39,8 @@ function listen(dt, ms) {
   }
   V.acc += dt * (calm ? 20 : 60); while (V.acc >= 1) { V.acc--; V.hist.unshift([lv * (.35 + .65 * Math.min(1, l * 1.5)), lv * Math.min(1, .25 + m * 1.1), lv * Math.min(1, h * 1.6), V.hit > .9 ? 1 : 0]); } if (V.hist.length > 900) V.hist.length = 900;
 }
-function drawOrb(cv, ms) {
-  const { g, W, H } = sizeCanvas(cv); if (!W || !H) return; const L = S.look, dt = Math.min(.1, (ms - V.last) / 1000 || .016); V.last = ms; listen(dt, ms);
+function drawOrb(cv, ms, at) { // at: a canvas of fixed size, used for the video
+  const { g, W, H } = at || sizeCanvas(cv); if (!W || !H) return; const L = S.look, dt = Math.min(.1, (ms - V.last) / 1000 || .016); V.last = ms; listen(dt, ms);
   const pal = palNow(), A = pal[1], B = pal[2], D = pal[3], cx = W / 2, cy = H / 2, R0 = H * .25 * L.size, pw = L.shape === 'circle' ? 2 : 6, amp = L.amp * (calm ? .5 : 1), st = L.style, half = H / 2 - 6;
   V.rot += dt * L.spin * (calm ? .15 : 1.6);
   const rad = th => 1 / (Math.abs(Math.cos(th)) ** pw + Math.abs(Math.sin(th)) ** pw) ** (1 / pw), clampH = v => Math.min(half, v);

@@ -92,9 +92,22 @@ function deckUi(d) {
   $$(`#lp${d.id} [data-lp]`).forEach(b => b.classList.toggle('on', +b.dataset.lp === d.loop)); $$(`#lp${d.id} [data-cue]`).forEach((b, i) => { b.classList.toggle('on', d.cues[i] != null); b.textContent = d.cues[i] != null ? fmt(d.cues[i]) : i + 1; }); $$(`#fx${d.id} [data-fx]`).forEach(b => b.classList.toggle('on', !!d.fx[b.dataset.fx]));
   const f = $('#fx' + d.id); f.querySelector('[data-a=stem]').hidden = d.stems; f.querySelector('[data-a=stem]').disabled = !!d.load || !s; for (const [a, i] of [['sv', 0], ['sm', 1]]) { const b = f.querySelector(`[data-a=${a}]`); b.hidden = !d.stems; b.classList.toggle('on', !!d.sg[i]); }
 }
-// knobs: drag up or down; double click returns to the middle; arrow keys work on the hidden slider
-const KNOBS = $$('.knob').map(l => { const r = l.querySelector('input'), i = l.querySelector('i'), s = r.max - r.min; let y = null, v0 = 0; const put = v => { r.value = v; r.dispatchEvent(new Event('input', { bubbles: true })); };
-  i.onpointerdown = e => { y = e.clientY; v0 = +r.value; i.setPointerCapture(e.pointerId); }; i.onpointermove = e => { if (y != null) { let v = v0 + (y - e.clientY) / 140 * s; if (Math.abs(v) < s * .025) v = 0; put(v); } }; i.onpointerup = i.onpointercancel = () => { y = null; }; i.ondblclick = () => put(r.defaultValue); return { r, i, v: null }; });
+// knobs answer to every habit: turn, drag up/right or down/left, tap the side you want, wheel, arrow keys; double click returns to the middle
+let knobTold = false;
+const KNOBS = $$('.knob').map(l => {
+  const r = l.querySelector('input'), i = l.querySelector('i'), cap = l.querySelector('span'), name = cap.textContent, s = r.max - r.min; let g = null, ct = 0;
+  const put = v => { if (Math.abs(v) < s * .025) v = 0; r.value = v; r.dispatchEvent(new Event('input', { bubbles: true })); }, ang = e => { const b = i.getBoundingClientRect(), x = e.clientX - b.left - b.width / 2, y = e.clientY - b.top - b.height / 2; return [Math.atan2(x, -y) * 180 / Math.PI, Math.hypot(x, y)]; };
+  r.addEventListener('input', () => { const v = Math.round(r.value * 100); cap.textContent = (v > 0 ? '+' : '') + v; clearTimeout(ct); ct = setTimeout(() => { cap.textContent = name; }, 900); if (!knobTold && !DK[l.closest('#mxA') ? 'A' : 'B'].song) { knobTold = true; toast('شغّل أغنية في الديك عشان تسمع الفرق.'); } });
+  i.onpointerdown = e => { if (e.button) return; e.preventDefault(); const [a, d] = ang(e); g = { x: e.clientX, y: e.clientY, v: +r.value, a, d, sum: 0, mode: '', moved: false }; i.setPointerCapture(e.pointerId); };
+  i.onpointermove = e => {
+    if (!g) return; const [a, d] = ang(e), dx = e.clientX - g.x, dy = e.clientY - g.y; let q = a - g.a; if (q > 180) q -= 360; if (q < -180) q += 360; g.a = a; if (d > 5) g.sum += q; if (Math.hypot(dx, dy) > 4) g.moved = true; if (!g.moved) return;
+    if (!g.mode && g.d > 9 && Math.abs(g.sum) > 30) g.mode = d / g.d < 1.1 && d / g.d > .7 ? 'turn' : 'line'; // a circle keeps its distance from the middle, a straight line does not
+    put(g.v + (g.mode === 'turn' ? g.sum / 270 : (dx - dy) / 140) * s);
+  };
+  i.onpointerup = () => { if (g && !g.moved && g.d > 9) put(+r.min + (Math.max(-135, Math.min(135, g.a)) + 135) / 270 * s); g = null; }; i.onpointercancel = () => { g = null; };
+  i.ondblclick = () => put(+r.defaultValue); i.onclick = e => e.preventDefault(); i.addEventListener('wheel', e => { e.preventDefault(); put(+r.value - Math.sign(e.deltaY || e.deltaX) * s * .05); }, { passive: false });
+  return { r, i, v: null };
+});
 $('#xf').oninput = e => { DJ.mixing = false; DJ.gl = null; setX(+e.target.value); }; $('#xf').ondblclick = () => setX(.5);
 $('#djSeg').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; DJ.tab = b.dataset.t; $$('#djSeg button').forEach(x => x.classList.toggle('on', x === b)); $$('[data-dt]').forEach(x => { x.hidden = x.dataset.dt !== DJ.tab; }); };
 $('#cueClr').onchange = e => { DJ.clr = e.target.checked; };

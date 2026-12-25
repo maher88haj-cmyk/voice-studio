@@ -4,7 +4,7 @@
 const K = { step: 'pick', busy: false, stage: '', orig: {}, segs: [], idx: -1, pts: 0, n: 0, good: 0, sung: 0, lock: null, file: null, old: [], seen: 0, si: 0, req: 0 };
 const kar = () => proj.kar, role = r => tracks.find(t => t.role === r), mine = () => tracks.filter(t => t.role === 'me').pop();
 const kSynced = () => !!(kar() && kar().lines.length && kar().lines[0].t != null);
-function kStep(s) { K.step = s; $$('#sing [data-k]').forEach(d => { d.hidden = d.dataset.k !== s; }); if (s === 'pick') kList(); if (s === 'prep') kPrep(); if (s === 'done') kResult(); scrollTo(0, 0); }
+function kStep(s) { K.step = s; $$('#sing [data-k]').forEach(d => { d.hidden = d.dataset.k !== s; }); if (s === 'pick') kList(); if (s === 'prep') kPrep(); if (s === 'done') kResult(); if (s === 'drill') drillUi(); scrollTo(0, 0); }
 const kBusy = on => { K.busy = on; $$('#sing [data-k=prep] button,#sing [data-k=prep] input').forEach(b => { if (!['kStemStop', 'kFind', 'kUse', 'kHindi', 'kTitle', 'kArtist'].includes(b.id) && !b.closest('#kHits')) b.disabled = on; }); };
 
 // ---------- 1. pick ----------
@@ -17,6 +17,7 @@ async function karPick(buf, name, artist) {
 }
 $('#kFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) try { await karPick(await readFile(f), base(f), ''); } catch (err) { say(err.message, 'err'); } };
 async function kList() {
+  histUi();
   const L = DJ.songs.filter(s => !s.net), row = (t, sub, btn, fn) => { const d = document.createElement('div'); d.className = 'song'; d.innerHTML = '<div class="si"><b dir="auto"></b><small></small></div><button></button>'; d.querySelector('b').textContent = t; d.querySelector('small').textContent = sub; const b = d.querySelector('button'); b.textContent = btn; b.onclick = fn; return d; };
   $('#kMine').hidden = !L.length; $('#kSongs').replaceChildren(...L.map(s => row(s.name, s.dur ? fmt(s.dur) : '', 'غنّ', async () => { try { say('أقرأ الملف…', 'busy'); const [a, b] = await songPcm(s); if (a.length > 480 * SR) throw new Error('الملف طويل، الحد ٨ دقائق'); await karPick(mkBuf([a, b]), s.name, ''); } catch (e) { say(e.message, 'err'); } })));
   let all = []; try { all = (await idb('proj', 'readonly', s => s.getAll())).filter(p => p.kar && (p.kar.score || p.kar.ready) && p.tracks.length).sort((a, b) => b.at - a.at); } catch (e) { /* storage blocked */ }
@@ -28,7 +29,7 @@ function kOpen() { const m = role('music'), v = role('vox'); K.orig = { music: m
 function kPrep() {
   const k = kar(); if (!k) { kStep('pick'); return; } $('#kTitle').value = $('#kSong').textContent = k.title; $('#kArtist').value = k.artist; $('#kKey').textContent = (k.key > 0 ? '+' : '') + k.key; $('#kOff').value = k.off; $('#kOffV').textContent = k.off.toFixed(1) + ' ث';
   const v = role('vox'); $('#kStem').hidden = !!v; $('#kStemNote').textContent = v ? (kar().guide ? 'صوت المغني انشال، وتطلع لك نغمته وأنت تغني.' : 'صوت المغني انشال.') : 'تطلع لك الموسيقى لحالها، ونغمة المغني على الشاشة، والدرجة تصير أدق. أول مرة يحمّل ٧٩ ميجا.'; $('#kHelpL').hidden = !v; if (v) $('#kHelp').checked = !v.mute;
-  const n = k.lines.length; $('#kLyrNote').textContent = !n ? 'ما فيه كلمات للحين.' : kSynced() ? `الكلمات جاهزة ومتزامنة، ${n} سطر.` : `الكلمات جاهزة بس مو متزامنة، ${n} سطر.`; $('#kOffL').hidden = !kSynced(); $('#kSync').hidden = !n || kSynced(); $('#kResync').hidden = !kSynced(); const hi = k.lines.some(l => l.o != null); $('#kHindi').hidden = !hi; $('#kHindi').textContent = k.hindi ? 'اعرضها بحروف إنجليزية' : 'اعرضها بالحروف الهندية'; $('#kText').value = k.lines.map(l => l.x).join('\n');
+  const n = k.lines.length; $('#kLyrNote').textContent = !n ? 'ما فيه كلمات للحين.' : kSynced() ? `الكلمات جاهزة ومتزامنة، ${n} سطر.` : `الكلمات جاهزة بس مو متزامنة، ${n} سطر.`; $('#kOffL').hidden = !kSynced(); $('#kSync').hidden = !n || kSynced(); $('#kResync').hidden = !kSynced(); const hi = k.lines.some(l => l.o != null); $('#kHindi').hidden = !hi; $('#kHindi').textContent = k.hindi ? 'اعرضها بحروف إنجليزية' : 'اعرضها بالحروف الهندية'; $('#kText').value = k.lines.map(l => l.x).join('\n'); duetPrep();
 }
 $('#kTitle').onchange = e => { kar().title = proj.name = e.target.value.trim() || kar().title; projLabel(); changed(); }; $('#kArtist').onchange = e => { kar().artist = e.target.value.trim(); changed(); };
 $('#kOff').oninput = e => { kar().off = +e.target.value; $('#kOffV').textContent = kar().off.toFixed(1) + ' ث'; changed(); }; $('#kHelp').onchange = e => { const v = role('vox'); if (v) { v.mute = !e.target.checked; v.vol = -16; live1(); changed(true); } };
@@ -110,9 +111,9 @@ $('#kUp').onclick = () => kKey(1); $('#kDn').onclick = () => kKey(-1); $('#kHear
 
 // ---------- 3. stage ----------
 function kStage(mode) {
-  K.stage = mode; K.idx = -2; K.pts = K.n = K.good = 0; K.seen = 0; K.si = 0; document.body.classList.add('kon'); $('#kStage').hidden = false; $('#kSt').textContent = kar().title; $('#kPts').textContent = mode === 'sing' && kar().guide ? '0' : ''; $('#kWord').textContent = mode === 'sync' ? 'اضغط «هنا» أول ما يبدأ كل سطر.' : ''; $('#kTap').hidden = mode !== 'sync'; $('#kLane').hidden = mode === 'sync';
-  const L = $('#kLines'); L.classList.toggle('free', mode === 'sing' && !kSynced()); L.replaceChildren(...(kar().lines.length ? kar().lines : [{ x: mode === 'sing' ? tr('غنّ وشوف نغمتك فوق.') : '' }]).map(l => { const d = document.createElement('div'), sp = document.createElement('span'); sp.textContent = l.x; d.append(sp); d.dir = 'auto'; d.className = /[\u0590-\u08ff]/.test(l.x) ? 'r' : 'l'; return d; })); L.scrollTop = 0;
-  if (navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { K.lock = l; }).catch(() => {}); stopTan(); netStop(); if (mode === 'sync') play(0); else kSing();
+  K.stage = mode; K.idx = -2; K.pts = K.n = K.good = 0; K.seen = 0; K.si = 0; document.body.classList.add('kon'); $('#kStage').hidden = false; $('#kSt').textContent = kar().title; $('#kPts').textContent = mode !== 'sync' && kar().guide ? '0' : ''; $('#kWord').textContent = mode === 'sync' ? 'اضغط «هنا» أول ما يبدأ كل سطر.' : ''; $('#kTap').hidden = mode !== 'sync'; $('#kLane').hidden = mode === 'sync';
+  const L = $('#kLines'); L.classList.toggle('free', mode === 'sing' && !kSynced()); L.replaceChildren(...(kar().lines.length ? kar().lines : [{ x: mode === 'sing' ? tr('غنّ وشوف نغمتك فوق.') : '' }]).map(l => { const d = document.createElement('div'), sp = document.createElement('span'); sp.textContent = l.x; d.append(sp); d.dir = 'auto'; d.className = /[\u0590-\u08ff]/.test(l.x) ? 'r' : 'l'; return d; })); [...L.children].forEach((d, i) => d.classList.toggle('mate', !myLine(i))); L.scrollTop = 0;
+  if (navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { K.lock = l; }).catch(() => {}); stopTan(); netStop(); if (mode === 'sync') play(0); else if (mode === 'drill') dRec(); else kSing();
 }
 // a take being replaced is only muted until the new one is safely recorded
 const kReplace = l => { K.old = l; l.forEach(t => { t.mute = true; }); kStage('sing'); };
@@ -128,13 +129,13 @@ addEventListener('keydown', e => { if (K.stage === 'sync' && e.code === 'Space' 
 const fold12 = d => ((d % 12) + 18) % 12 - 6;
 function kTick() {
   if (K.step === 'done' && curTab === 'sing' && !K.stage) { const d = projDur(), p = posNow(); if (K.pl !== P.on) { K.pl = P.on; $('#kPlay').innerHTML = ic(P.on ? 'pause' : 'play'); } if (P.on) $('#kSeek').value = d ? p / d * 1000 : 0; $('#kTime').textContent = fmt(p) + ' / ' + fmt(d); }
-  if (!K.stage) return; if (K.stage === 'sing' && K.ran && !recOn) { K.ran = false; kUnstage(); return; } if (K.stage === 'sync' && !P.on) { kSyncEnd(); return; }
+  if (!K.stage) return; if (K.stage !== 'sync' && K.ran && !recOn) { K.ran = false; kUnstage(); return; } if (K.stage === 'sync' && !P.on) { kSyncEnd(); return; }
   const on = P.on, t = on ? posNow() : 0, D = projDur(), k = kar(), L = $('#kLines'), ls = k.lines; $('#kClock').textContent = fmt(t) + ' / ' + fmt(D);
   if (K.stage === 'sync') { if (K.idx !== K.si) { K.idx = K.si; kMark(L, K.si); } return; }
-  if (kSynced()) { const u = t - k.off; let i = -1; while (i + 1 < ls.length && ls[i + 1].t <= u) i++; if (i !== K.idx) { K.idx = i; kMark(L, i); } if (i >= 0) { const e = i + 1 < ls.length ? ls[i + 1].t : ls[i].t + 5, q = Math.min(1, (u - ls[i].t) / Math.min(e - ls[i].t, 8)); L.children[i].style.setProperty('--p', Math.round(q * 100) + '%'); } const nx = ls[i + 1], w = nx ? nx.t - u : 0; $('#kWait').textContent = nx && w > 0 && w < 60 && (i < 0 ? w > 1 : w < 5 && nx.t - ls[i].t > 9) ? '♪ ' + Math.ceil(w) : ''; }
+  if (kSynced()) { const u = t - k.off; let i = -1; while (i + 1 < ls.length && ls[i + 1].t <= u) i++; if (i !== K.idx) { K.idx = i; kMark(L, i); if (partOf(0) != null) $('#kWord').textContent = myLine(Math.max(0, i)) ? 'دورك' : mateName(); } if (i >= 0) { const e = i + 1 < ls.length ? ls[i + 1].t : ls[i].t + 5, q = Math.min(1, (u - ls[i].t) / Math.min(e - ls[i].t, 8)); L.children[i].style.setProperty('--p', Math.round(q * 100) + '%'); } const nx = ls[i + 1], w = nx ? nx.t - u : 0; $('#kWait').textContent = nx && w > 0 && w < 60 && (i < 0 ? w > 1 : w < 5 && nx.t - ls[i].t > 9) ? '♪ ' + Math.ceil(w) : ''; }
   else if (ls.length && D) { L.scrollTop = Math.max(0, t / D * L.scrollHeight - L.clientHeight / 2); }
   const now = performance.now(); if (recOn && on && now - K.seen > 90) {
-    K.seen = now; const g = guideAt(t - latencyMs() / 1000); if (g != null) { K.n++; if (live.cur != null) { const a = Math.abs(fold12(live.cur - g)); if (a < 1) { K.good++; K.pts += a < .5 ? 10 : 5; $('#kPts').textContent = K.pts; } } if (K.n >= 25) { const r = K.good / K.n; $('#kWord').textContent = r > .75 ? 'ممتاز!' : r > .5 ? 'حلو!' : r > .25 ? 'قريب، كمّل' : 'اسمع النغمة وقرّب منها'; K.n = K.good = 0; } }
+    K.seen = now; const g = guideAt(t - latencyMs() / 1000); if (g != null && myTime(t)) { K.n++; if (live.cur != null) { const a = Math.abs(fold12(live.cur - g)); if (a < 1) { K.good++; K.pts += a < .5 ? 10 : 5; $('#kPts').textContent = K.pts; } } if (K.n >= 25) { const r = K.good / K.n; $('#kWord').textContent = r > .75 ? 'ممتاز!' : r > .5 ? 'حلو!' : r > .25 ? 'قريب، كمّل' : 'اسمع النغمة وقرّب منها'; K.n = K.good = 0; } }
   }
   if (k.guide && K.segs.length) kLane(t); else drawLadder($('#kLane'), true);
 }
@@ -150,13 +151,13 @@ function kLane(t) {
 
 // ---------- 4. score and result ----------
 function kScore(tr, dur) {
-  const n = tr.semis.length, dt = dur / Math.max(1, n - 1), g = kar().guide, key = kar().key, V = i => i >= 0 && i < n && tr.voiced[i] && !isNaN(tr.semis[i]) ? tr.semis[i] : null, cl = v => Math.max(0, Math.min(1, v)); let pitch = 0, time = 0;
+  const n = tr.semis.length, dt = dur / Math.max(1, n - 1), g = kar().guide, key = kar().key, V = i => i >= 0 && i < n && tr.voiced[i] && !isNaN(tr.semis[i]) ? tr.semis[i] : null, cl = v => Math.max(0, Math.min(1, v)); let pitch = 0, time = 0, late = 0;
   if (g) {
-    const m = Math.min(g.s.length, Math.floor(dur / g.dt)), st = Math.max(1, Math.round(.02 / g.dt)); let best = null;
-    for (let o = -.3; o <= .301; o += .05) { let c = 0, a = 0, k = 0; for (let i = 0; i < m; i += st) { if (g.s[i] < 0) continue; k++; const s = V(Math.round((i * g.dt + o) / dt)); if (s == null) continue; a++; const d = Math.abs(fold12(s - g.s[i] / 100 - key)); c += d <= .5 ? 1 : cl((2 - d) / 1.5); } if (k && (!best || c > best.c)) best = { c, a, k }; }
-    if (!best) return kFree(tr, dur); pitch = best.a ? cl((best.c / best.a - .2) / .7) : 0; time = cl(best.a / best.k / .8);
+    const m = Math.min(g.s.length, Math.floor(dur / g.dt)), st = Math.max(1, Math.round(.02 / g.dt)), own = kar().duet ? Uint8Array.from({ length: m }, (x, i) => myTime(i * g.dt)) : null; let best = null;
+    for (let o = -.3; o <= .301; o += .05) { let c = 0, a = 0, k = 0; for (let i = 0; i < m; i += st) { if (g.s[i] < 0 || own && !own[i]) continue; k++; const s = V(Math.round((i * g.dt + o) / dt)); if (s == null) continue; a++; const d = Math.abs(fold12(s - g.s[i] / 100 - key)); c += d <= .5 ? 1 : cl((2 - d) / 1.5); } if (k && (!best || c > best.c)) best = { c, a, k, o }; }
+    if (!best) return kFree(tr, dur); late = best.o; pitch = best.a ? cl((best.c / best.a - .2) / .7) : 0; time = cl(best.a / best.k / .8);
   } else return kFree(tr, dur);
-  return kTotal(pitch, time, true);
+  return Object.assign(kTotal(pitch, time, true), { o: late });
 }
 function kFree(tr, dur) { // without the singer's melody only steadiness can be judged
   const s = []; for (let i = 0; i < tr.semis.length; i++) if (tr.voiced[i] && !isNaN(tr.semis[i])) s.push(tr.semis[i]); let x = 0, y = 0; for (const v of s) { x += Math.cos(2 * Math.PI * v); y += Math.sin(2 * Math.PI * v); } const c = Math.atan2(y, x) / 2 / Math.PI; let ok = 0; for (const v of s) { const d = Math.abs((((v - c) % 1) + 1.5) % 1 - .5); ok += d <= .2 ? 1 : Math.max(0, (.5 - d) / .3); }
@@ -166,17 +167,17 @@ function kTotal(p, t, guided) { const total = Math.round(100 * (.7 * p + .3 * t)
 async function kDone(b) {
   K.ran = false; kUnstage(); const end = Math.min(b.duration, K.sung); tracks = tracks.filter(x => !K.old.includes(x)); K.old = []; if (end < b.duration - .2) b = mkBuf([b.getChannelData(0).slice(0, Math.round(end * SR))]);
   say('أحسب درجتك…', 'busy'); K.file = null; const x = b.getChannelData(0).slice(), job = run({ job: 'hum', x }, [x.buffer]), t = addVocal(b, 'صوتي', curMic ? curMic.type : 'phone', 0); t.role = 'me'; if (!S.autoFx) processTrack(t);
-  const r = await job; kar().score = kScore(r.tr, b.duration); t.score = kar().score; proj.kept = true; changed(true); kStep('done');
+  const r = await job; kar().score = kScore(r.tr, b.duration); t.score = kar().score; kar().rows = lineRows(r.tr, b.duration, kar().score.o); DR.all = false; histAdd(); proj.kept = true; changed(true); kStep('done');
 }
 function kResult() {
   const s = kar() && kar().score; if (!s) { kStep(kar() ? 'prep' : 'pick'); return; } $('#kName').textContent = kar().title; $('#kTotal').textContent = s.total; $('#kStars').textContent = '★'.repeat(s.stars) + '☆'.repeat(5 - s.stars); $('#kStars').setAttribute('aria-label', `${s.stars} من ٥ نجوم`);
   $('#kP').value = s.pitch; $('#kPv').textContent = s.pitch + '٪'; $('#kT').value = s.time; $('#kTv').textContent = s.time + '٪'; $('#kPl').textContent = s.guided ? 'النغمة' : 'ثبات النغمة'; $('#kTl').textContent = s.guided ? 'لحقت على المغني' : 'كم غنّيت';
   $('#kSay').textContent = (s.total >= 88 ? 'أداء ممتاز!' : s.total >= 72 ? 'حلو مرة!' : s.total >= 55 ? 'زين، وتقدر أحسن.' : s.total >= 35 ? 'بداية طيبة. جرّب مرة ثانية.' : 'جرّب طبقة أوطى أو أعلى، وغنّ مرة ثانية.'); $('#kNote').hidden = s.guided;
-  const me = mine(), mu = role('music'); $('#kFx').innerHTML = Object.entries(PRESETS).map(([k, [n]]) => `<button data-p="${k}" class="${me && me.fx && me.fx.preset === k ? 'on' : ''}">${n}</button>`).join(''); if (me) { $('#kVm').value = me.vol; $('#kNg').value = me.off; $('#kNgV').textContent = Math.round(me.off * 1000) + ' ms'; } if (mu) $('#kVs').value = mu.vol; $('#kShare').textContent = 'شارك الأغنية';
+  const me = mine(), mu = role('music'); $('#kFx').innerHTML = Object.entries(PRESETS).map(([k, [n]]) => `<button data-p="${k}" class="${me && me.fx && me.fx.preset === k ? 'on' : ''}">${n}</button>`).join(''); if (me) { $('#kVm').value = me.vol; $('#kNg').value = me.off; $('#kNgV').textContent = Math.round(me.off * 1000) + ' ms'; } if (mu) $('#kVs').value = mu.vol; $('#kShare').textContent = 'شارك الأغنية'; K.duo = null; $('#kSend').textContent = 'أرسل الدويتو'; $('#kSendBox').hidden = !(kar().duet && kar().duet.me === 0); if (kar().duet) $('#kSendNote').textContent = `دورك خلص! أرسله إلى ${mateName()} عشان يكتمل الدويتو.`; histSong(); coachUi();
 }
 $('#kFx').onclick = e => { const b = e.target.closest('[data-p]'), t = mine(); if (!b || !t) return; const p = PRESETS[b.dataset.p][1]; t.fx = fxOf(b.dataset.p); S.voice = fxOf(b.dataset.p); save(); t.rev = p.reverb; t.revSize = p.size; K.file = null; kResult(); processTrack(t); };
 $('#kPlay').onclick = () => { if (P.on) { halt(); return; } netStop(); stopTan(); stopPrev(); if (P.pos >= projDur() - .05) P.pos = 0; play(); }; $('#kSeek').oninput = e => { const p = e.target.value / 1000 * projDur(); if (P.on) play(p); else P.pos = p; };
-const kEdit = () => { K.file = null; $('#kShare').textContent = 'شارك الأغنية'; changed(); };
+const kEdit = () => { K.file = K.duo = null; $('#kSend').textContent = 'أرسل الدويتو'; $('#kShare').textContent = 'شارك الأغنية'; changed(); };
 $('#kVm').oninput = e => { const t = mine(); if (t) { t.vol = +e.target.value; live1(); kEdit(); } }; $('#kVs').oninput = e => { const t = role('music'); if (t) { t.vol = +e.target.value; live1(); kEdit(); } };
 $('#kNg').oninput = e => { const t = mine(); if (!t) return; t.off = +e.target.value; $('#kNgV').textContent = Math.round(t.off * 1000) + ' ms'; clearTimeout(t.rt); t.rt = setTimeout(replay, 250); kEdit(); };
 $('#kAgain').onclick = () => { const t = mine(); halt(); kReplace(t ? [t] : []); };

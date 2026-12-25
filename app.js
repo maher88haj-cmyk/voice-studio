@@ -419,10 +419,10 @@ function master(buf, target) {
 
 // ---------- MP3 ----------
 function loadLame() { return window.lamejs ? Promise.resolve() : new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js'; s.onload = res; s.onerror = () => rej(new Error('ما قدرت أحمّل محوّل MP3. تأكد من الإنترنت.')); document.head.append(s); }); }
-async function encode(b) {
-  await loadLame(); const enc = new lamejs.Mp3Encoder(2, SR, 192), L = b.getChannelData(0), R = b.getChannelData(b.numberOfChannels > 1 ? 1 : 0), n = L.length, BL = 1152, parts = [];
+async function encode(b, kbps = 192, one = false) {
+  await loadLame(); const enc = new lamejs.Mp3Encoder(one ? 1 : 2, SR, kbps), L = b.getChannelData(0), R = b.getChannelData(b.numberOfChannels > 1 ? 1 : 0), n = L.length, BL = 1152, parts = [];
   const i16 = (a, s, e) => { const o = new Int16Array(e - s); for (let i = s; i < e; i++) { const v = Math.max(-1, Math.min(1, a[i])); o[i - s] = v < 0 ? v * 32768 : v * 32767; } return o; };
-  for (let s = 0, k = 0; s < n; s += BL, k++) { const e = Math.min(n, s + BL), out = enc.encodeBuffer(i16(L, s, e), i16(R, s, e)); if (out.length) parts.push(new Uint8Array(out)); if (k % 300 === 0) { $('#dlMsg').textContent = 'أحوّل لـ MP3… ' + Math.round(s / n * 100) + '٪'; await sleep(0); } }
+  for (let s = 0, k = 0; s < n; s += BL, k++) { const e = Math.min(n, s + BL), out = one ? enc.encodeBuffer(i16(L, s, e)) : enc.encodeBuffer(i16(L, s, e), i16(R, s, e)); if (out.length) parts.push(new Uint8Array(out)); if (k % 300 === 0) { $('#dlMsg').textContent = 'أحوّل لـ MP3… ' + Math.round(s / n * 100) + '٪'; await sleep(0); } }
   const f = enc.flush(); if (f.length) parts.push(new Uint8Array(f)); return new Blob(parts, { type: 'audio/mpeg' });
 }
 function saveBlob(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }

@@ -765,6 +765,85 @@ WAV أعلى جودة|WAV best quality
 لونين 4|Two colors 4
 لونين 5|Two colors 5
 لونين 6|Two colors 6
+فيديو للنشر|Video to post
+شكل الفيديو|Video preview
+١٥ ثانية|15 sec
+٣٠ ثانية|30 sec
+دقيقة|1 minute
+كاملة|Full song
+من وين يبدأ|Start at
+اسمع المقطع|Hear the clip
+اصنع الفيديو|Make the video
+إلغاء|Cancel
+خلّ البرنامج مفتوح لين يخلص.|Keep the program open until it is done.
+شارك الفيديو|Share the video
+نزّله|Download
+عدّله|Change it
+جاهز! {0} ميجا.|Ready! {0} MB.
+وقّفت الفيديو.|Video stopped.
+متصفحك ما يقدر يصنع فيديو. حدّثه أو افتح البرنامج من Chrome.|Your browser cannot make videos. Update it or open the program in Chrome.
+دويتو|Duet
+أنا|Me
+صاحبك|Your friend
+دويتو وصلك|Open a duet you got
+دويتو مع صاحبك|Duet with a friend
+تغني أسطرك، وترسل له ملف واحد. يفتحه في هذا البرنامج ويغني أسطره، ويطلع لكم الدويتو كامل.|You sing your lines and send one file. Your friend opens it in this program, sings the other lines, and the duet is complete.
+اسمك|Your name
+اسم صاحبك|Friend's name
+كيف تقسمونها|How to split it
+سطر وسطر|Line by line
+كل ٤ أسطر|Every 4 lines
+نص ونص|Half and half
+مع بعض|Together
+تمام|OK
+ألغِ الدويتو|Cancel duet
+تمام. غنّ دورك، وبعدها أرسله لصاحبك.|OK. Sing your part, then send it to your friend.
+دويتو مع {0}: تغنون كلكم مع بعض.|Duet with {0}: you both sing everything.
+دويتو مع {0}: أسطرك تطلع بنفسجية، وأسطر صاحبك زرقا.|Duet with {0}: your lines are violet, your friend's are blue.
+دورك|Your turn
+دورك خلص! أرسله إلى {0} عشان يكتمل الدويتو.|Your part is done! Send it to {0} to sing the rest.
+أرسل الدويتو|Send the duet
+جاهز، اضغط للإرسال|Ready, tap to send
+أجهّز الدويتو…|Preparing the duet…
+أفتح الدويتو…|Opening the duet…
+وصلك دويتو من {0}. غنّ أسطرك ويكتمل.|You got a duet from {0}. Sing your lines to complete it.
+ملف الدويتو ناقص. اطلب من صاحبك يرسله مرة ثانية.|The duet file is incomplete. Ask your friend to send it again.
+هذا الملف ما فيه دويتو. اطلب من صاحبك يرسله لك كمستند، مو كمقطع صوتي.|This file has no duet in it. Ask your friend to send it as a document, not as audio.
+نزّلته لك في «التنزيلات». أرسله لصاحبك كمستند، ويفتحه من «دويتو وصلك».|Saved in "Downloads". Send it to your friend as a document; they open it from "Open a duet you got".
+مدرّب الجُمل|Line coach
+كل الجُمل|All lines
+أصعب الجُمل بس|Hardest lines only
+{0} من {1} جملة مضبوطة. هذي اللي تحتاج شغل:|{0} of {1} lines are on pitch. These need work:
+كل الجُمل مضبوطة، ما شاء الله!|Every line is on pitch. Great!
+تدرّب|Practice
+ما غنيتها كاملة|Not sung fully
+نازل عن النغمة|Below the note
+طالع عن النغمة|Above the note
+النغمة مو ثابتة|Pitch is not steady
+مضبوطة|On pitch
+تدرّب على الجملة|Practice the line
+رجوع للنتيجة|Back to the result
+اسمع المغني|Hear the singer
+غنّها|Sing it
+مرة ثانية|Again
+اسمع محاولتك|Hear your try
+حطها في أغنيتي|Put it in my song
+الجملة التالية|Next line
+اسمع المغني، وبعدها غنّها لحالها.|Listen to the singer, then sing it on its own.
+ممتاز! ضبطتها.|Excellent! You got it.
+كانت {0}٪|It was {0}%
+أسمع جملتك…|Listening to your line…
+أركّب الجملة في أغنيتك…|Putting the line in your song…
+انحطت الجملة في أغنيتك، والدرجة تحدّثت.|The line is in your song and the score is updated.
+تطورك|Your progress
+متوسط درجاتك كل أسبوع|Average score each week
+هذا الأسبوع|This week
+الأسبوع الماضي|Last week
+قبل {0} أسابيع|{0} weeks ago
+غنيتها {0} مرات|Sung {0} times
+أول مرة {0}|First time {0}
+أحسن درجة {0}|Best score {0}
+شغّل أغنية في الديك عشان تسمع الفرق.|Play a song in this deck to hear the difference.
 درجتي|My score
 نزلت بطاقة الدرجة في «التنزيلات».|The score card is saved in "Downloads".
 `;
@@ -776,7 +855,7 @@ const LX = { on: false, map: new Map(), pats: [], src: new WeakMap(), miss: new 
   const num = s => s.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٪/g, '%');
   const find = (s, deep) => { if (!ar.test(s)) return s; const hit = LX.map.get(s); if (hit !== undefined) return hit; if (s.includes(' ·')) return s.split(' ·').map(x => find(x.trim(), deep)).join(' · ').trimEnd(); for (const [re, e] of LX.pats) { const m = re.exec(s); if (m) return e.replace(/\{(\d)\}/g, (x, i) => { const v = m[+i + 1]; return deep < 2 ? find(v, deep + 1) : num(v); }); } const n = num(s); if (ar.test(n) && !deep) LX.miss.add(s); return n; };
   LX.tr = s => { if (!LX.on || typeof s !== 'string' || !ar.test(s)) return s; const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(s); return m[1] + find(m[2].replace(/\s+/g, ' '), 0) + m[3]; };
-  const ATT = ['aria-label', 'placeholder', 'title', 'label'], MINE = '#langBtn,#kSongs b,#kOld b,#kHits b,#kHits small,#kLines .r,#kSt,#kSong,#kName,#djList b,#netList b,#netList small,#lyrBox,script,style,textarea', NAMES = '.trk .hd b,#songFileName,#pList b,#takes b,.dn,#netName'; // names: only our own default names change
+  const ATT = ['aria-label', 'placeholder', 'title', 'label'], MINE = '#langBtn,#kSongs b,#kOld b,#kHits b,#kHits small,#kLines .r,#kSt,#kSong,#dLine,#kRows b,#kUps b,#kName,#djList b,#netList b,#netList small,#lyrBox,script,style,textarea', NAMES = '.trk .hd b,#songFileName,#pList b,#takes b,.dn,#netName'; // names: only our own default names change
   const put = (o, key, get, set, name) => { let r = LX.src.get(o); if (!r) LX.src.set(o, r = {}); const v = get(), c = r[key]; if (!c || v !== c.out) r[key] = { ar: v, out: v }; const q = r[key], t = LX.on ? LX.tr(q.ar) : q.ar, w = name && ar.test(t) ? q.ar : t; q.out = w; if (w !== v) set(w); };
   const text = n => { if (n.parentElement && !n.parentElement.closest(MINE)) put(n, 't', () => n.data, v => { n.data = v; }, n.parentElement && n.parentElement.closest(NAMES)); };
   const attrs = e => { if (e.id !== 'langBtn') for (const a of ATT) if (e.hasAttribute(a)) put(e, a, () => e.getAttribute(a), v => e.setAttribute(a, v)); };
