@@ -62,20 +62,23 @@ function hearLine(em, l, wild) {
 }
 function hearFit(em, lines, wild, near) {
   const nf = em.length / 32, st = 5, n = Math.floor(nf / st), Z = lines.map(l => { const z = hearLine(em, l, wild); if (!z) return null; const o = new Float32Array(n); for (let i = 0; i < n; i++) for (let f = Math.max(0, i * st - 12); f < Math.min(nf, i * st + 13); f++) if (z[f] > o[i]) o[i] = z[f]; return o; }), dt = st * .02, all = [];
-  const t0 = lines[0].t, tn = lines[lines.length - 1].t; for (let k = .76; k <= 1.32; k += .005) { const lo = -Math.min(60, tn * k * .5), hi = n * dt - t0 * k; let top = null; const same = near && Math.abs(k - 1) < .012; for (let c = lo; c < hi; c += dt) { let s = 0; for (let i = 0; i < lines.length; i++) { const z = Z[i], g = Math.round((lines[i].t * k + c) / dt); if (z && g >= 0 && g < n) s += Math.min(z[g], 4); } if (same && Math.abs(c) < 2.5) s += lines.length * .6; if (!top || s > top.s) top = { s, k, c }; } all.push(top); }
+  const t0 = lines[0].t, tn = lines[lines.length - 1].t; for (let k = .76; k <= 1.32; k += .005) { const lo = -Math.min(60, tn * k * .5), hi = n * dt - t0 * k; let top = null; const same = near && Math.abs(k - 1) < .012; for (let c = lo; c < hi; c += dt) { let s = 0; for (let i = 0; i < lines.length; i++) { const z = Z[i], g = Math.round((lines[i].t * k + c) / dt); if (z && g >= 0 && g < n) s += Math.min(z[g], 4); } if (same && Math.abs(c) < 2.5) s += lines.length * .6; if (!top || s > top.s) top = { s, k, c }; } if (top) all.push(top); }
+  if (!all.length) return { k: 1, c: 0, hit: -1 };
   const best = all.reduce((a, b) => b.s - Math.abs(b.k - 1) * lines.length * .3 > a.s - Math.abs(a.k - 1) * lines.length * .3 ? b : a); let u = 0, c = 0; for (const z of Z) if (z) for (let i = 0; i < n; i += 7) { u += Math.min(z[i], 4); c++; } const m = u / c, used = Z.filter(Boolean).length; const plus = near && Math.abs(best.k - 1) < .012 && Math.abs(best.c) < 2.5 ? lines.length * .6 : 0; return { k: best.k, c: best.c, hit: used ? (best.s - plus) / used - m : 0 }; // how far above chance, per line
 }
-const CO = { wild: -2.2, skip: 30, pull: 4, pull1: .4, cap: 30, sure: .7 };
+const CO = { wild: -2.2, skip: 30, pull: 4, pull1: .4, cap: 30, trust: .4, sure: .7 };
 function timeLyrics(em, lines, o = CO) {
   let fit = null, p = null; if (lines[0].t != null) { fit = hearFit(em, lines, o.wild, o.near); p = lines.map(l => fit.k * l.t + fit.c); }
   let r = matchLines(em, lines, p, p ? { ...o, pull: o.pull1 } : o); if (p) { // the shift is made exact with the lines that were heard well, then the lines are placed again
     const I = lines.map((_, i) => i).filter(i => r.t[i] != null && r.q[i] > -4 && Math.abs(r.t[i] - p[i]) < 2.5), md = a => a.sort((x, y) => x - y)[a.length >> 1]; if (I.length > 5) { const h = I.length >> 1, a = md(I.slice(0, h).map(i => r.t[i] - p[i])), b = md(I.slice(h).map(i => r.t[i] - p[i])), x = md(I.slice(0, h)), y = md(I.slice(h)); const sl = Math.abs(b - a) < 1.2 && lines[y].t - lines[x].t > 20 ? (b - a) / (lines[y].t - lines[x].t) : 0; p = lines.map((l, i) => p[i] + (a + b) / 2 + sl * (l.t - (lines[x].t + lines[y].t) / 2)); r = matchLines(em, lines, p, o); } }
-  const t = r.t, q = r.q; if (p) for (let i = 0; i < t.length; i++) if (t[i] == null || Math.abs(t[i] - p[i]) > 2.5 && q[i] < -3) t[i] = Math.max(0, p[i]);
+  const t = r.t, q = r.q; if (p) { // a line heard far from where its neighbours say it should be was misheard: it goes where they say
+    const R = t.map((v, i) => v == null || q[i] < -6 ? null : v - p[i]), M = t.map((_, i) => { const a = []; for (let w = 3; w < t.length && a.length < 5; w += 2) { a.length = 0; for (let k = Math.max(0, i - w); k <= Math.min(t.length - 1, i + w); k++) if (R[k] != null && Math.abs(R[k]) < 6) a.push(R[k]); } a.sort((x, y) => x - y); return a.length ? a[a.length >> 1] : 0; });
+    for (let i = 0; i < t.length; i++) if (R[i] == null || Math.abs(R[i] - M[i]) > o.trust) t[i] = Math.max(0, p[i] + M[i]); for (let i = 1; i < t.length; i++) if (t[i] < t[i - 1] + .1) t[i] = t[i - 1] + .1; }
   for (let i = 0; i < t.length; i++) if (t[i] == null) { let j = i; while (j < t.length && t[j] == null) j++; const a = i ? t[i - 1] : 0, b = j < t.length ? t[j] : a + 3 * (j - i + 1); for (let k = i; k < j; k++) t[k] = a + (b - a) * (k - i + 1) / (j - i + 1); }
   return { t, q, fit, mean: q.reduce((a, b) => a + b, 0) / q.length };
 }
 // sets: several lyrics for the same song. The one heard best is used. near: the lyrics were timed for a copy of the same length.
 function bestLyrics(em, sets) {
   let b = null; sets.forEach((s, i) => { let v = -1; if (s.lines[0].t != null) v = hearFit(em, s.lines, CO.wild, s.near).hit + (s.near ? .3 : 0); if (!b || v > b.v) b = { i, v }; }); const s = sets[b.i], r = timeLyrics(em, s.lines, { ...CO, near: s.near });
-  const timed = s.lines[0].t != null, sure = timed ? r.fit.hit >= CO.sure + (s.lines.length < 12 ? .8 : 0) : false; return { i: b.i, sure, hit: b.v, t: timed && !sure && s.near ? s.lines.map(l => l.t) : r.t };
+  const timed = s.lines[0].t != null, sure = timed ? r.fit.hit >= CO.sure + Math.max(0, 12 - s.lines.length) * .25 : false; return { i: b.i, sure, hit: b.v, t: timed && !sure && s.near ? s.lines.map(l => l.t) : r.t };
 }

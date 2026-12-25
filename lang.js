@@ -666,7 +666,8 @@ WAV أعلى جودة|WAV best quality
 وش بتغني اليوم؟|What will you sing today?
 اختر أغنية، وتطلع لك كلماتها ونغمتها وأنت تغني، وبعدها درجتك.|Pick a song. Its lyrics and melody show while you sing, then you get a score.
 أغنية من جهازك|Song from your device
-غنّيتها قبل|Sung before
+أغانيك المجهّزة|Your prepared songs
+جاهزة للغناء|Ready to sing
 غنّ|Sing
 جهّز أغنيتك|Set up your song
 أغنية ثانية|Another song

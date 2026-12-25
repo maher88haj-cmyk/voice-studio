@@ -19,8 +19,8 @@ $('#kFile').onchange = async e => { const f = e.target.files[0]; e.target.value 
 async function kList() {
   const L = DJ.songs.filter(s => !s.net), row = (t, sub, btn, fn) => { const d = document.createElement('div'); d.className = 'song'; d.innerHTML = '<div class="si"><b dir="auto"></b><small></small></div><button></button>'; d.querySelector('b').textContent = t; d.querySelector('small').textContent = sub; const b = d.querySelector('button'); b.textContent = btn; b.onclick = fn; return d; };
   $('#kMine').hidden = !L.length; $('#kSongs').replaceChildren(...L.map(s => row(s.name, s.dur ? fmt(s.dur) : '', 'غنّ', async () => { try { say('أقرأ الملف…', 'busy'); const [a, b] = await songPcm(s); if (a.length > 480 * SR) throw new Error('الملف طويل، الحد ٨ دقائق'); await karPick(mkBuf([a, b]), s.name, ''); } catch (e) { say(e.message, 'err'); } })));
-  let all = []; try { all = (await idb('proj', 'readonly', s => s.getAll())).filter(p => p.kar && p.kar.score && p.tracks.length).sort((a, b) => b.at - a.at); } catch (e) { /* storage blocked */ }
-  $('#kPast').hidden = !all.length; $('#kOld').replaceChildren(...all.map(p => row(p.name, '★'.repeat(p.kar.score.stars) + ' · ' + p.kar.score.total, 'افتح', async () => { if (K.busy) return; K.busy = true; clearTimeout(saveT); if (tracks.length) await saveProj().catch(() => {}); if (p.id !== proj.id) await loadProj(p.id); K.busy = false; kOpen(); kStep('done'); })));
+  let all = []; try { all = (await idb('proj', 'readonly', s => s.getAll())).filter(p => p.kar && (p.kar.score || p.kar.ready) && p.tracks.length).sort((a, b) => b.at - a.at); } catch (e) { /* storage blocked */ }
+  $('#kPast').hidden = !all.length; $('#kOld').replaceChildren(...all.map(p => row(p.name, p.kar.score ? '★'.repeat(p.kar.score.stars) + ' · ' + p.kar.score.total : 'جاهزة للغناء', p.kar.score ? 'افتح' : 'غنّ', async () => { if (K.busy) return; K.busy = true; clearTimeout(saveT); if (tracks.length) await saveProj().catch(() => {}); if (p.id !== proj.id) await loadProj(p.id); K.busy = false; kOpen(); say(''); kStep(kar().score ? 'done' : 'prep'); })));
 }
 function kOpen() { const m = role('music'), v = role('vox'); K.orig = { music: m && m.raw, vox: v && v.raw, base: kar().key }; K.segs = kar().segs || []; K.file = null; kScript(kar()); } // after reopening, the saved key is the new starting point
 
@@ -86,7 +86,7 @@ async function kAuto() {
     if (S.length) await kPlace(S, k); if (proj.kar !== k) return; const voice = !!K.orig.vox;
     if (!S.length) { say(hits ? 'ما لقيت كلمات لهذه الأغنية. تقدر تغني بدونها، أو تكتب اسمها الصحيح تحت.' : 'ما قدرت أجيب الكلمات. تأكد من النت، أو غنّ بدونها.', 'err'); $('#kMore').open = true; }
     else if (k.auto === 2) say('جاهزة! الكلمات راكبة على صوت المغني.', 'ok'); else say(voice ? 'جاهزة، بس توقيت الكلمات تقريبي في هذه الأغنية.' : cut || 'جاهزة. الكلمات على توقيتها الأصلي.', voice || !cut ? 'ok' : 'err');
-  } finally { if (proj.kar === k) { kBusy(false); if (K.step === 'prep') kPrep(); } }
+  } finally { if (proj.kar === k) { kBusy(false); if (K.orig.vox || k.lines.length) { k.ready = true; proj.kept = true; changed(); } if (K.step === 'prep') kPrep(); } }
 }
 $('#kStem').onclick = async () => { const bad = await kSplit(); if (bad || !kar() || !kar().lines.length) return; kBusy(true); const k = kar(); await kPlace([{ near: true, lines: k.lines }], k); kBusy(false); say('جاهزة! الكلمات راكبة على صوت المغني.', 'ok'); if (K.step === 'prep') kPrep(); };
 async function kSplit() { // returns a message when it did not work
