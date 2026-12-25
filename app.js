@@ -23,7 +23,7 @@ const TYPE = { phone: 'مايك الجوال', wired: 'سماعة سلكية', u
 
 const VFX = FX.filter(f => f !== 'reverb');
 // ---------- settings ----------
-const S = { scale: 'chromatic', tonic: 'auto', oct: 0, tanVol: -12, micId: '', latency: null, autoProf: true, upType: 'phone', countIn: true, metro: false, showLad: true, autoFx: true, best: {}, bpm: 90, q: 'fast', uname: 'مهيار', look: {}, voice: null };
+const S = { scale: 'chromatic', tonic: 'auto', oct: 0, tanVol: -12, micId: '', latency: null, autoProf: true, upType: 'phone', countIn: true, metro: false, showLad: true, autoFx: true, best: {}, bpm: 90, pack: 'base', q: 'fast', uname: 'مهيار', look: {}, voice: null };
 function fxOf(k) { const p = PRESETS[k][1], f = { preset: k, on: {}, v: {}, speed: p.speed, orn: p.orn, eqStyle: p.eqStyle }; for (const x of VFX) { f.on[x] = p[x] > 0; f.v[x] = p[x] || PRESETS.natural[1][x] || .4; } return f; }
 try { const sv = JSON.parse(localStorage.getItem('vs-app') || 'null'); if (sv) for (const k in S) if (sv[k] !== undefined) S[k] = sv[k]; } catch (e) { /* storage blocked */ }
 S.look = Object.assign({ style: 'dj', shape: 'square', pal: 'violet', amp: 1, spin: .6, size: 1 }, S.look);

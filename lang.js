@@ -844,6 +844,92 @@ WAV أعلى جودة|WAV best quality
 أول مرة {0}|First time {0}
 أحسن درجة {0}|Best score {0}
 شغّل أغنية في الديك عشان تسمع الفرق.|Play a song in this deck to hear the difference.
+شاشة دي جي كاملة|Full DJ screen
+اطلع من الشاشة الكاملة|Leave full screen
+أغاني|Songs
+تسجيل|Record
+اقلب الجوال بالعرض|Turn your phone sideways
+عشان تطلع لك كل الأزرار قدامك.|So every control fits in front of you.
+حزمة الأصوات|Sound pack
+الأزرار اللي عليها ↻ إيقاع يكرر، ويمشي مع سرعة أغنيتك.|Pads marked ↻ are looping beats that follow your song's speed.
+أساسي|Basic
+إلكتروني|Electronic
+تكسير|Crush
+بيس+|Bass+
+دها|Dha
+نا|Na
+غي|Ghe
+تين|Dhin
+سيتار طالع|Sitar run
+دول هندي|Dhol
+دُم قوي|Big doum
+طق|Tek hit
+صك|Sak
+كف|Hand clap
+عود نازل|Oud run
+خليجي سريع|Fast Khaliji
+طبول هادية|Calm drums
+كفوف|Claps
+سنير|Snare
+كلاب|Clap hit
+هات|Hat
+808 نازل|808 slide
+ضربة|Stab
+خدش|Scratch cut
+بوم باب|Boom bap
+دريل|Drill
+لوفاي|Lo-fi
+كيك قوي|Hard kick
+سنير حاد|Sharp snare
+هات مفتوح|Open hat
+ووبل|Wobble
+ليد|Lead
+كورد|Chord
+سحبة|Sweep
+دروب|Drop
+تكنو|Techno
+دبستب|Dubstep
+درم آند بيس|Drum & bass
+قص نغمة|Cut a ringtone
+ادمج أغنيتين|Join two songs
+اختر من أغانيك|Pick from your songs
+من جهازي|From my device
+الأغنية كاملة، حرّك الدائرتين لبداية النغمة ونهايتها|The whole song. Move the two circles to the ringtone's start and end
+البداية|Start
+النهاية|End
+قدّم البداية|Start earlier
+أخّر البداية|Start later
+قدّم النهاية|End earlier
+أخّر النهاية|End later
+الطول بالثواني:|Length in seconds:
+أقوى مقطع|Strongest part
+دخول وخروج ناعم|Fade in and out
+اسمع النغمة|Hear it
+نزّل النغمة|Download ringtone
+في الأندرويد: الإعدادات، ثم الصوت، ثم نغمة الرنين، واختر الملف من جهازك.|On Android: Settings, then Sound, then Ringtone, and pick the file from your device.
+الأولى|First
+الثانية|Second
+الأغنية الأولى|First song
+الأغنية الثانية|Second song
+ورا بعض|One after another
+فوق بعض|On top of each other
+مدة التداخل بينهم|Overlap between them
+بدون تداخل|No overlap
+متى تدخل الثانية|When the second comes in
+صوت الأغنية الأولى|First song volume
+صوت الأغنية الثانية|Second song volume
+خلّ سرعة الثانية مثل الأولى، ودقاتهم مع بعض|Match the second song's speed and beats to the first
+اسمع مكان الدمج|Hear the join
+أضفها لأغانيك|Add to my songs
+نزّلها MP3|Download MP3
+أقرأ الأغنية…|Reading the song…
+الأغنية أقصر من اللازم.|The song is too short.
+الأغنية طويلة، الحد ١٠ دقايق.|The song is too long. The limit is 10 minutes.
+أحوّلها MP3…|Converting to MP3…
+نغمة|Ringtone
+أوحّد السرعة…|Matching the speed…
+أدمج…|Joining…
+انضافت لأغانيك.|Added to your songs.
 درجتي|My score
 نزلت بطاقة الدرجة في «التنزيلات».|The score card is saved in "Downloads".
 `;

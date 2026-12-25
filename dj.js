@@ -17,10 +17,10 @@ function djInit() {
     G.hold = c.createDelay(1); G.recMix = c.createMediaStreamDestination(); G.recMic = c.createMediaStreamDestination(); G.lim = c.createDynamicsCompressor(); G.lim.threshold.value = -4; G.lim.knee.value = 3; G.lim.ratio.value = 16; G.lim.attack.value = .002; G.lim.release.value = .12; G.music.connect(G.hold); G.hold.connect(G.lim); G.mic.connect(G.lim); G.lim.connect(G.recMix); G.mic.connect(G.recMic);
     for (const d of decks) {
       const n = d.n = { w: new AudioWorkletNode(c, 'deck', { numberOfInputs: 0, outputChannelCount: [2] }) }, bi = (t, f, q) => { const b = c.createBiquadFilter(); b.type = t; b.frequency.value = f; if (q) b.Q.value = q; return b; };
-      n.lo = bi('lowshelf', 220); n.md = bi('peaking', 1000, .6); n.hi = bi('highshelf', 4000); n.lp = bi('lowpass', 21000, 1); n.hp = bi('highpass', 10, 1); n.gate = c.createGain(); n.vol = c.createGain(); n.x = c.createGain(); n.an = c.createAnalyser(); n.an.fftSize = 512;
+      n.lo = bi('lowshelf', 220); n.md = bi('peaking', 1000, .6); n.hi = bi('highshelf', 4000); n.bb = bi('lowshelf', 110); n.lp = bi('lowpass', 21000, 1); n.hp = bi('highpass', 10, 1); n.gate = c.createGain(); n.vol = c.createGain(); n.x = c.createGain(); n.an = c.createAnalyser(); n.an.fftSize = 512;
       n.fl = c.createDelay(.03); n.fl.delayTime.value = .004; n.flw = c.createGain(); n.flw.gain.value = 0; n.lfo = c.createOscillator(); n.lfo.frequency.value = .25; n.lfg = c.createGain(); n.lfg.gain.value = .003; n.lfo.connect(n.lfg); n.lfg.connect(n.fl.delayTime); n.lfo.start(); n.flf = c.createGain(); n.flf.gain.value = .55; n.fl.connect(n.flf); n.flf.connect(n.fl);
       n.es = c.createGain(); n.es.gain.value = 0; n.ed = c.createDelay(2); n.ed.delayTime.value = .375; n.ef = c.createGain(); n.ef.gain.value = .55; n.ed.connect(n.ef); n.ef.connect(n.ed); n.es.connect(n.ed); n.ed.connect(G.duck); n.rs = c.createGain(); n.rs.gain.value = 0; n.rs.connect(G.rv);
-      let q = n.w; for (const k of ['lo', 'md', 'hi', 'lp', 'hp', 'gate', 'vol']) { q.connect(n[k]); q = n[k]; } n.gate.connect(n.fl); n.fl.connect(n.flw); n.flw.connect(n.vol); n.vol.connect(n.an); n.vol.connect(n.x); n.x.connect(G.duck); n.x.connect(n.es); n.x.connect(n.rs);
+      let q = n.w; for (const k of ['lo', 'md', 'hi', 'bb', 'lp', 'hp', 'gate', 'vol']) { q.connect(n[k]); q = n[k]; } n.gate.connect(n.fl); n.fl.connect(n.flw); n.flw.connect(n.vol); n.vol.connect(n.an); n.vol.connect(n.x); n.x.connect(G.duck); n.x.connect(n.es); n.x.connect(n.rs);
       n.w.port.onmessage = e => { const m = e.data; if (m.end) { d.on = false; d.v = 0; deckUi(d); return; } d.p = m.p; d.t = m.t; d.v = m.v; }; setDeck(d);
     }
     setX(DJ.x);
@@ -30,7 +30,7 @@ const send = (d, m) => d.n && d.n.w.port.postMessage(m), posOf = d => d.song ? M
 function setDeck(d) {
   const n = d.n; if (!n) return; const e = v => v < 0 ? v * 38 : v * 8; ramp(n.lo.gain, e(d.eq[0])); ramp(n.md.gain, e(d.eq[1])); ramp(n.hi.gain, e(d.eq[2]));
   ramp(n.lp.frequency, d.filt < -.03 ? 20000 * 100 ** d.filt : 21000); ramp(n.hp.frequency, d.filt > .03 ? 20 * 300 ** d.filt : 10); ramp(n.vol.gain, d.vol * (d.song ? d.song.gain : 1));
-  ramp(n.flw.gain, d.fx.flanger ? d.wet : 0); ramp(n.es.gain, d.fx.echo ? d.wet : 0); ramp(n.rs.gain, d.fx.reverb ? d.wet * .9 : 0); if (d.song) n.ed.delayTime.setTargetAtTime(Math.min(1.9, 60 / eff(d) * .75), actx.currentTime, .05); if (!d.fx.gate) ramp(n.gate.gain, 1, .005);
+  ramp(n.bb.gain, d.fx.bass ? 4 + 8 * d.wet : 0); send(d, { crush: d.fx.crush ? .15 + .85 * d.wet : 0 }); ramp(n.flw.gain, d.fx.flanger ? d.wet : 0); ramp(n.es.gain, d.fx.echo ? d.wet : 0); ramp(n.rs.gain, d.fx.reverb ? d.wet * .9 : 0); if (d.song) n.ed.delayTime.setTargetAtTime(Math.min(1.9, 60 / eff(d) * .75), actx.currentTime, .05); if (!d.fx.gate) ramp(n.gate.gain, 1, .005);
 }
 const xg = (x, a) => Math.cos(Math.max(0, Math.min(1, ((a ? x : 1 - x) - .5) * 2)) * Math.PI / 2);
 function setX(x) { DJ.x = x; $('#xf').value = x; if (!DJ.g) return; ramp(DK.A.n.x.gain, xg(x, 1), .01); ramp(DK.B.n.x.gain, xg(x, 0), .01); }
@@ -62,7 +62,7 @@ async function stemDeck(d) {
 }
 
 // ---------- deck interface ----------
-const FXN = { echo: 'ترديد', reverb: 'صدى', flanger: 'فلانجر', gate: 'تقطيع' };
+const FXN = { echo: 'ترديد', reverb: 'صدى', flanger: 'فلانجر', gate: 'تقطيع', crush: 'تكسير', bass: 'بيس+' };
 for (const d of decks) {
   const el = $('#dk' + d.id); el.innerHTML = `<div class="dh"><i class="dl">${d.id}</i><b class="dn">اختر أغنية</b></div><canvas class="ov" aria-label="الأغنية كاملة، اضغط للتنقل"></canvas>
   <div class="dm"><span class="dt">0:00</span><b class="db">--</b></div><canvas class="jog" aria-label="أسطوانة ${d.id}، حرّكها بإصبعك للسكراتش"></canvas>
@@ -115,6 +115,7 @@ $('#cueClr').onchange = e => { DJ.clr = e.target.checked; };
 // ---------- drawing ----------
 function art(d, k, id, W, H, paint) { const o = d.art || (d.art = {}); if (o[k] && o[k].id === id) return o[k].cv; const cv = document.createElement('canvas'), z = Math.min(2, devicePixelRatio || 1); cv.width = Math.ceil(W * z); cv.height = Math.ceil(H * z); const g = cv.getContext('2d'); g.scale(z, z); paint(g); o[k] = { id, cv }; return cv; }
 function djDraw() {
+  if (document.body.classList.contains('full')) fullUi();
   for (const k of KNOBS) if (k.v !== k.r.value) { k.v = k.r.value; const u = (k.v - k.r.min) / (k.r.max - k.r.min); k.i.style.setProperty('--a', u * 270 - 135 + 'deg'); k.i.style.setProperty('--f', Math.min(u, .5) * 270 + 'deg'); k.i.style.setProperty('--t', Math.max(u, .5) * 270 + 'deg'); }
   if (DJ.gl) { const g = DJ.gl, u = Math.min(1, (actx.currentTime - g.t) / g.dur); DJ.x = g.from + (g.to - g.from) * u; $('#xf').value = DJ.x; if (u >= 1) DJ.gl = null; }
   const pal = palNow(), col = [pal[3], pal[1], pal[2]], cv = $('#djWave'), { g, W, H } = sizeCanvas(cv); if (!W) return; g.clearRect(0, 0, W, H); const h = H / 2, sec = Math.min(8, Math.max(4, W / 110));
@@ -155,24 +156,60 @@ async function amTick() {
 }
 setInterval(() => { amTick(); // gate effect is scheduled a little ahead, locked to the beat
   if (!DJ.g) return; for (const d of decks) if (d.fx.gate && d.on && d.song) { const L = 60 / eff(d) / 4, p = (posOf(d) - d.song.first) / d.rate, t0 = actx.currentTime; let k = Math.ceil(p / L); d.gk = Math.max(d.gk || 0, t0); for (let t = t0 + k * L - p; t < t0 + .4; t += L, k++) { if (t < d.gk + .001) continue; d.gk = t; d.n.gate.gain.setTargetAtTime(k % 2 ? 1 - d.wet : 1, t, .004); } }
+  for (const k in LPS) { const u = DJ.pads[k]; if (u && u.src && !u.blob && u.bpm) { const r = loopBpm(k) / u.bpm; if (r > .7 && r < 1.45) u.src.playbackRate.value = r; } }
   if (DJ.mic) { let m = 0; const b = live.buf; if (live.an) { live.an.getFloatTimeDomainData(b); for (const v of b) m = Math.max(m, Math.abs(v)); } if (m > .06) DJ.talk = performance.now(); ramp(DJ.g.duck.gain, $('#mDuck').checked && performance.now() - (DJ.talk || -9e9) < 700 ? .35 : 1, .08); $('#micLvl').value = Math.min(1, m * 1.4); }
 }, 100);
 
 // ---------- pads ----------
-const PADN = { horn: 'بوق', siren: 'صفارة', zagh: 'زغروطة', clap: 'تصفيق', kick: 'كيك', doum: 'دُم', tak: 'تك', roll: 'رول', scratch: 'سكراتش', laser: 'ليزر', riser: 'صعود', boom: 'انفجار' };
-$('#pads').innerHTML = Object.keys(PADN).map(k => `<button data-pad="${k}"></button>`).join('');
-const padUi = () => $$('#pads button').forEach(b => { const u = DJ.pads[b.dataset.pad]; b.textContent = u && u.name || PADN[b.dataset.pad]; b.classList.toggle('mine', !!(u && u.name)); b.classList.toggle('ed', DJ.edit); });
-async function padBuf(k) { const u = DJ.pads[k] || (DJ.pads[k] = {}); if (!u.buf) { if (u.blob) u.buf = await decode(u.blob); else u.buf = mkBuf([(await run({ job: 'pad', k })).y]); } return u; }
-async function hitPad(k) { try { await djInit(); const u = await padBuf(k); if (u.src) { try { u.src.stop(); } catch (e) { /* ended */ } const was = u.loop; u.src = null; if (was) { padLit(k, false); return; } } const s = actx.createBufferSource(); s.buffer = u.buf; s.loop = !!u.loop; s.connect(DJ.g.pads); s.start(); u.src = s; padLit(k, true); s.onended = () => { if (u.src === s) { u.src = null; padLit(k, false); } }; } catch (e) { dsay(e.message, 'err'); } }
-const padLit = (k, on) => $(`[data-pad=${k}]`).classList.toggle('on', on); let padK = null;
+// five sets of twelve; the last four of each new set are loops that follow the speed of the playing deck
+const LPS = {
+  inl1: [100, 2, 'dha ge na ti na ke dhi na'], inl2: [110, 2, 'dha dhi na dha tu na'], inl3: [100, 4, 'dha - na na - na dha - dha - na na - na dhin -'], inl4: [105, 4, 'k,dha h. na ti s,na h. ke k dhi k na h. s,na h. tu ti'],
+  khl1: [95, 4, 'D K. K. D K. K. T K.'], khl2: [120, 4, 'D,k K. T K. D K. T,c K. D K. T K. D D. T,c K.'], khl3: [90, 4, 'D - K. T - K. D K. D - T - K. T T. K.'], khl4: [100, 4, 'c - c. c - c. c - c - c. c c. - c c.'],
+  hpl1: [90, 4, 'k,h - h - s,h - h k. h - k,h - s,h - h -'], hpl2: [72, 4, 'b,h h. h h. h h. h h c,h h. h b h h. h h'], hpl3: [71, 4, 'b,h - h h. h - s,h - h b h - h - c,h b'], hpl4: [80, 4, 'k,h. - h. - s,h. - h. k. - h. k - s,h. - h. h.'],
+  ell1: [124, 4, 'k - o - k,c - o - k - o - k,c - o h.'], ell2: [132, 4, 'k,h. h. o h. k h. o h. k,h. h. o h. k,c h. o c.'], ell3: [140, 4, 'k,h - h - h - h k s,c,h - h - h k. h h.'], ell4: [172, 4, 'k,h - h - s,h - h k. h - k,h - s,h - h h.'],
+};
+const PACKS = {
+  base: ['أساسي', { horn: 'بوق', siren: 'صفارة', zagh: 'زغروطة', clap: 'تصفيق', kick: 'كيك', doum: 'دُم', tak: 'تك', roll: 'رول', scratch: 'سكراتش', laser: 'ليزر', riser: 'صعود', boom: 'انفجار' }],
+  ind: ['هندي', { in1: 'دها', in2: 'نا', in3: 'غي', in4: 'تين', in5: 'سيتار', in6: 'سيتار طالع', in7: 'هارمونيوم', in8: 'ناي', inl1: 'كهروا', inl2: 'دادرا', inl3: 'دول هندي', inl4: 'بوليوود' }],
+  khl: ['خليجي', { kh1: 'دُم قوي', kh2: 'طق', kh3: 'صك', kh4: 'كف', kh5: 'عود', kh6: 'عود نازل', kh7: 'قانون', kh8: 'كمان', khl1: 'خليجي', khl2: 'خليجي سريع', khl3: 'طبول هادية', khl4: 'كفوف' }],
+  hip: ['هيب هوب', { hp1: '808', hp2: 'سنير', hp3: 'كلاب', hp4: 'هات', hp5: '808 نازل', hp6: 'بيانو', hp7: 'ضربة', hp8: 'خدش', hpl1: 'بوم باب', hpl2: 'تراب', hpl3: 'دريل', hpl4: 'لوفاي' }],
+  elc: ['إلكتروني', { el1: 'كيك قوي', el2: 'سنير حاد', el3: 'هات مفتوح', el4: 'ووبل', el5: 'ليد', el6: 'كورد', el7: 'سحبة', el8: 'دروب', ell1: 'هاوس', ell2: 'تكنو', ell3: 'دبستب', ell4: 'درم آند بيس' }],
+};
+const packKeys = () => Object.keys(PACKS[S.pack][1]);
+const PADN = Object.assign({}, ...Object.values(PACKS).map(p => p[1])); if (!PACKS[S.pack]) S.pack = 'base';
+$('#padPacks').innerHTML = Object.entries(PACKS).map(([k, p]) => `<button data-pk="${k}">${p[0]}</button>`).join('');
+const isLoop = k => { const u = DJ.pads[k] || {}; return u.loop !== undefined ? u.loop : !!LPS[k]; };
+// one or two seconds of work per set, done while nobody waits
+let warmN = 0; async function warm() { const me = ++warmN; for (const k of packKeys()) { if (me !== warmN || curTab !== 'dj') return; try { await padBuf(k); } catch (e) { return; } } }
+function pickPack(k) { S.pack = k; save(); $('#pads').innerHTML = packKeys().map((x, i) => `<button data-pad="${x}" style="--c:${['#ff4d6d', '#ff9f43', '#ffd27a', '#7be08a', '#4cc9f0', '#9b6bff'][(i + (i >> 2)) % 6]}"></button>`).join(''); $$('#padPacks button').forEach(b => b.classList.toggle('on', b.dataset.pk === k)); padUi(); }
+$('#padPacks').onclick = e => { const b = e.target.closest('[data-pk]'); if (b) { pickPack(b.dataset.pk); warm(); } };
+const padUi = () => $$('#pads button').forEach(b => { const u = DJ.pads[b.dataset.pad]; b.textContent = u && u.name || PADN[b.dataset.pad]; b.classList.toggle('mine', !!(u && u.name)); b.classList.toggle('ed', DJ.edit); b.classList.toggle('lp', isLoop(b.dataset.pad)); b.classList.toggle('on', !!(u && u.src)); });
+// the speed loops should run at: the louder playing deck, halved or doubled to stay near the loop's own speed
+const beatDeck = () => decks.filter(d => d.on && d.song).sort((a, b) => (a === DK.A ? DJ.x : 1 - DJ.x) - (b === DK.A ? DJ.x : 1 - DJ.x))[0];
+function loopBpm(k) { const d = beatDeck(), own = LPS[k][0]; if (!d) return own; let v = eff(d); while (v > own * 1.42) v /= 2; while (v < own * .71) v *= 2; return v; }
+async function padBuf(k) {
+  const u = DJ.pads[k] || (DJ.pads[k] = {}); if (u.blob) { if (!u.buf) u.buf = await decode(u.blob); return u; }
+  if (LPS[k]) { const v = loopBpm(k); if (!u.buf || Math.abs(v / u.bpm - 1) > .02) { const [, div, pat] = LPS[k], st = pat.split(' ').map(x => x === '-' ? [] : x.split(',')); u.buf = mkBuf([(await run({ job: 'beat', steps: st, stepDur: 60 / v / div, reps: st.length < 9 ? 4 : 2 })).y]); u.bpm = v; } return u; }
+  if (!u.buf) u.buf = mkBuf([(await run({ job: 'pad', k })).y]); return u;
+}
+function loopStart(k) { // on the next beat of the deck, or of a loop that is already running
+  const now = actx.currentTime, d = beatDeck(); if (d) { const L = 60 / eff(d), p = (posOf(d) - d.song.first) / d.rate, w = Math.ceil(p / L) * L - p; return now + (w < .008 ? w + L : w); } const o = Object.values(DJ.pads).find(u => u.src && u.at && u.bpm); if (!o) return now; const L = 60 / o.bpm; return o.at + Math.ceil(Math.max(0, now - o.at) / L) * L;
+}
+async function hitPad(k) {
+  try {
+    await djInit(); const u0 = DJ.pads[k]; if (u0 && u0.src) { try { u0.src.stop(); } catch (e) { /* ended */ } u0.src = null; if (isLoop(k)) { padLit(k, false); return; } }
+    const lp = isLoop(k), u = await padBuf(k); if (u.src) return; const s = actx.createBufferSource(), grid = lp && LPS[k] && !u.blob; s.buffer = u.buf; s.loop = lp; if (grid) s.playbackRate.value = loopBpm(k) / u.bpm; s.connect(DJ.g.pads); u.at = grid ? loopStart(k) : 0; s.start(u.at); u.src = s; padLit(k, true); s.onended = () => { if (u.src === s) { u.src = null; padLit(k, false); } };
+  } catch (e) { dsay(e.message, 'err'); }
+}
+const padLit = (k, on) => { const b = $(`[data-pad=${k}]`); if (b) b.classList.toggle('on', on); }, padsOff = () => { for (const k in DJ.pads) { const u = DJ.pads[k]; if (u.src) { try { u.src.stop(); } catch (e) { /* ended */ } u.src = null; padLit(k, false); } } }; let padK = null;
 $('#pads').onpointerdown = e => { const b = e.target.closest('[data-pad]'); if (!b) return; if (!DJ.edit) hitPad(b.dataset.pad); };
-$('#pads').onclick = e => { const b = e.target.closest('[data-pad]'); if (!b) return; if (e.detail === 0 && !DJ.edit) { hitPad(b.dataset.pad); return; } if (DJ.edit) { padK = b.dataset.pad; const u = DJ.pads[padK] || {}; $('#padTitle').textContent = 'الزر: ' + (u.name || PADN[padK]); $('#padLoop').checked = !!u.loop; $('#padSheet').showModal(); } };
+$('#pads').onclick = e => { const b = e.target.closest('[data-pad]'); if (!b) return; if (e.detail === 0 && !DJ.edit) { hitPad(b.dataset.pad); return; } if (DJ.edit) { padK = b.dataset.pad; const u = DJ.pads[padK] || {}; $('#padTitle').textContent = 'الزر: ' + (u.name || PADN[padK]); $('#padLoop').checked = isLoop(padK); $('#padSheet').showModal(); } };
 $('#padEdit').onclick = () => { DJ.edit = !DJ.edit; $('#padEdit').textContent = DJ.edit ? 'خلصت التعديل' : 'غيّر الأصوات'; padUi(); }; $('#padVol').oninput = e => { if (DJ.g) ramp(DJ.g.pads.gain, +e.target.value); };
-async function setPad(k, blob, name) { const u = { blob, name, loop: $('#padLoop').checked }; await decode(blob).then(b => { u.buf = b; }); DJ.pads[k] = u; await djs('pads', 'readwrite', s => s.put({ blob, name, loop: u.loop }, k)); padUi(); $('#padSheet').close(); toast('انحط الصوت على الزر.'); }
+async function setPad(k, blob, name) { const u = { blob, name, loop: $('#padLoop').checked }, was = DJ.pads[k]; if (was && was.src) try { was.src.stop(); } catch (e) { /* ended */ } await decode(blob).then(b => { u.buf = b; }); DJ.pads[k] = u; await djs('pads', 'readwrite', s => s.put({ blob, name, loop: u.loop }, k)); padUi(); $('#padSheet').close(); toast('انحط الصوت على الزر.'); }
 $('#padFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) try { await setPad(padK, f, base(f).slice(0, 14)); } catch (err) { toast(err.message); } };
 $('#padRec').onclick = async () => { const b = $('#padRec'); if (DJ.pr) { DJ.pr.stop(); return; } try { const own = !DJ.mic, st = own ? await getMic() : DJ.mic.st, m = MIME(), r = new MediaRecorder(st, m ? { mimeType: m } : {}), ch = []; r.ondataavailable = e => ch.push(e.data); r.onstop = async () => { DJ.pr = null; b.textContent = 'سجّل بصوتك'; if (own) st.getTracks().forEach(t => t.stop()); try { await setPad(padK, new Blob(ch, { type: r.mimeType }), 'صوتي'); } catch (err) { toast(err.message); } }; r.start(); DJ.pr = r; b.textContent = 'وقّف التسجيل'; setTimeout(() => { if (DJ.pr === r) r.stop(); }, 15000); } catch (e) { toast(micMsg(e)); } };
 $('#padLoop').onchange = async e => { const u = DJ.pads[padK] || (DJ.pads[padK] = {}); u.loop = e.target.checked; await djs('pads', 'readwrite', s => s.put({ blob: u.blob, name: u.name, loop: u.loop }, padK)); };
-$('#padReset').onclick = async () => { DJ.pads[padK] = {}; await djs('pads', 'readwrite', s => s.delete(padK)); padUi(); $('#padSheet').close(); };
+$('#padReset').onclick = async () => { { const u = DJ.pads[padK]; if (u && u.src) try { u.src.stop(); } catch (e) { /* ended */ } } DJ.pads[padK] = {}; await djs('pads', 'readwrite', s => s.delete(padK)); padUi(); $('#padSheet').close(); };
 
 // ---------- microphone ----------
 function fillMics() { $$('.micSel').forEach(s => { const o = [new Option('المايك: تلقائي', '')]; for (const d of mics) { if (!d.deviceId) continue; const t = classify(d.label); o.push(new Option((t === 'phone' && !/Android|iPhone|iPad|Mobile/.test(navigator.userAgent) ? 'مايك الجهاز' : TYPE[t]) + (d.label ? ' · ' + d.label.slice(0, 34) : ''), d.deviceId)); } s.replaceChildren(...o); s.value = mics.some(d => d.deviceId === S.micId) ? S.micId : ''; }); }
@@ -196,8 +233,19 @@ function drawTakes() {
     d.onclick = async e => { const b = e.target.closest('[data-q]'); if (!b) return; const q = b.dataset.q, nm = tr(t.name).replace(/[\\/:*?"<>|]/g, '-'); if (q === 'x') { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'متأكد؟'; return; } DJ.takes = DJ.takes.filter(x => x !== t); await djs('takes', 'readwrite', s => s.delete(t.id)); drawTakes(); return; } b.disabled = true; try { if (q === 'mp3') { if (t.dur > 900) { saveBlob(t.blob, nm + (t.blob.type.includes('mp4') ? '.m4a' : '.webm')); toast('التسجيل طويل، فنزّلته بصيغته الأصلية.'); } else { dsay('أحوّله MP3…', 'busy'); const bf = await decode(t.blob); saveBlob(await encode(bf), nm + '.mp3'); dsay('تم. تلقاه في «التنزيلات».', 'ok'); } } else { if (t.dur > 480) throw new Error('ستيديو يقبل لين ٨ دقايق.'); const bf = await decode(t.blob); if (t.kind === 'mic') addVocal(mono(bf), 'صوتي من الدي جي', curMic ? curMic.type : S.upType, 0); else addTrack({ name: t.name, raw: bf }); toast('انضاف في ستيديو.'); } } catch (err) { dsay(err.message, 'err'); } b.disabled = false; }; return d; }));
 }
 // ---------- page switching, keys, start-up ----------
-function djEnter() { if (P.on && !recOn) halt(); stopTan(); stopPrev(); fillMics(); }
-function djLeave() { if (DJ.rec) { toast('تسجيل الدي جي لسه شغال.'); return; } decks.forEach(d => { if (d.on) playDeck(d, false); }); DJ.am = false; amUi(); if (DJ.mic) micStop(); }
-addEventListener('keydown', e => { if (curTab !== 'dj' || e.repeat || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'range' || document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey) return; const k = e.code, m = { KeyQ: () => playDeck(DK.A), KeyW: () => $('#dkA [data-a=cue]').click(), KeyE: () => $('#dkA [data-a=sync]').click(), KeyP: () => playDeck(DK.B), KeyO: () => $('#dkB [data-a=cue]').click(), KeyI: () => $('#dkB [data-a=sync]').click() }; if (m[k]) { ctx(); m[k](); e.preventDefault(); } const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal'].indexOf(k); if (n >= 0) hitPad(Object.keys(PADN)[n]); });
-decks.forEach(deckUi); padUi(); amUi(); drawList();
+// everything on one landscape screen
+async function djFull(on) {
+  document.body.classList.toggle('full', on); document.body.classList.remove('lib'); if (on) { scrollTo(0, 0); warm(); }
+  if (on) { try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); DJ.fs = true; } catch (e) { DJ.fs = false; } try { await screen.orientation.lock('landscape'); } catch (e) { /* computers and iPhone */ } if (!document.body.classList.contains('full') && document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+  else { try { screen.orientation.unlock(); } catch (e) { /* not supported */ } if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); DJ.fs = false; }
+}
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && DJ.fs) djFull(false); });
+$('#djFull').onclick = () => { ctx(); djFull(true); }; $('#fOut').onclick = () => djFull(false); $('#fLib').onclick = () => document.body.classList.toggle('lib'); $('#fMic').onclick = () => $('#mOn').click(); $('#fRec').onclick = () => $('#djRec').click();
+addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('full') && !document.querySelector('dialog[open]')) { if (document.body.classList.contains('lib')) document.body.classList.remove('lib'); else djFull(false); } });
+document.addEventListener('pointerdown', e => { if (document.body.classList.contains('lib') && !e.target.closest('.djlib,#fLib,dialog')) document.body.classList.remove('lib'); });
+function fullUi() { const r = $('#fRec'), t = DJ.rec ? '● ' + ($('#djRecT').textContent || '0:00') : 'تسجيل', m = $('#fMic'), on = !!DJ.mic; if (DJ.ft !== t) { DJ.ft = t; r.textContent = t; r.classList.toggle('live', !!DJ.rec); } if (DJ.fm !== on) { DJ.fm = on; m.classList.toggle('live', on); } }
+function djEnter() { warm();  if (P.on && !recOn) halt(); stopTan(); stopPrev(); fillMics(); }
+function djLeave() { if (DJ.rec) { toast('تسجيل الدي جي لسه شغال.'); return; } decks.forEach(d => { if (d.on) playDeck(d, false); }); padsOff(); if (document.body.classList.contains('full')) djFull(false); DJ.am = false; amUi(); if (DJ.mic) micStop(); }
+addEventListener('keydown', e => { if (curTab !== 'dj' || e.repeat || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'range' || document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey) return; const k = e.code, m = { KeyQ: () => playDeck(DK.A), KeyW: () => $('#dkA [data-a=cue]').click(), KeyE: () => $('#dkA [data-a=sync]').click(), KeyP: () => playDeck(DK.B), KeyO: () => $('#dkB [data-a=cue]').click(), KeyI: () => $('#dkB [data-a=sync]').click() }; if (m[k]) { ctx(); m[k](); e.preventDefault(); } const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal'].indexOf(k); if (n >= 0) hitPad(packKeys()[n]); });
+decks.forEach(deckUi); pickPack(S.pack); amUi(); drawList();
 (async () => { try { const all = await djs('songs', 'readonly', s => s.getAll()), ord = JSON.parse(localStorage.getItem('vs-dj') || '[]'); DJ.songs = all.map(({ blob, ...s }) => s).sort((a, b) => (ord.indexOf(a.id) + 1 || 1e6) - (ord.indexOf(b.id) + 1 || 1e6)); const ks = await djs('pads', 'readonly', s => s.getAllKeys()), vs = await djs('pads', 'readonly', s => s.getAll()); ks.forEach((k, i) => { DJ.pads[k] = vs[i]; }); DJ.takes = (await djs('takes', 'readonly', s => s.getAll())).map(t => ({ ...t, url: undefined })).sort((a, b) => b.at - a.at); drawList(); padUi(); drawTakes(); } catch (e) { /* storage blocked */ } })();
